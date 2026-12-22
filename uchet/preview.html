@@ -802,7 +802,7 @@ function react(e, vals) {
 }
 
 /* ---------- Документы ---------- */
-const sign = (...l) => `<div class="sign">${l.map(([who, name]) => `<div><b>${esc(name || '')}</b>${who}, подпись, дата</div>`).join('')}</div>`;
+const sign = (...l) => `<div class="sign">${l.map(([who, name]) => `<div><b>${name ? esc(name) : '&nbsp;'}</b>${who}, подпись, дата</div>`).join('')}</div>`;
 const tbl = (l, extra) => `<table><thead><tr><th>№</th><th>Инв. номер</th><th>Наименование</th><th>Серийный номер</th>${extra ? `<th>${extra[0]}</th>` : ''}</tr></thead><tbody>${l.map((i, k) => `<tr><td>${k + 1}</td><td class="num">${i.id}</td><td>${devLine(i)}</td><td>${esc(i.sn)}</td>${extra ? `<td>${extra[1](i)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 const money = i => i.price ? Math.round(i.price).toLocaleString('ru-RU') : '';
 function DOC(id) {
@@ -820,6 +820,12 @@ function DOC(id) {
   return [`Акт ${a.no}`, top('Акт списания техники', a.no, a.t) + tbl(L, ['Год покупки', i => i.buy ? new Date(i.buy).getFullYear() : '']) + `<p>Причина: ${esc(a.why)}.</p>` + sign(['Составил', u], ['Утвердил', ''])];
 }
 let docId = null;
+// Скачанный документ живёт отдельно от страницы, поэтому стили у него свои
+const DOCCSS = `body{font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#0b1220;background:#fff;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:22px;text-align:center;margin:18px 0 4px}p{margin:0 0 10px}.cen{text-align:center}.demo{color:#a33e08;font-size:13px;text-align:right}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14px}th,td{border:1px solid #8c96a8;padding:6px 8px;text-align:left}tr{break-inside:avoid}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:64px}.sign div{border-top:1px solid #0b1220;padding-top:4px;font-size:13px}.sign b{display:block;margin-top:-34px;padding-bottom:12px;font-weight:500;font-size:14px}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,60mm);gap:3mm}.label{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center;padding:10px;font-size:12px;line-height:1.3;border:1px solid #c9d0dc;border-radius:8px;box-sizing:border-box;break-inside:avoid}.label svg{width:92px;height:92px;display:block}.label b{display:block;font-size:23px;line-height:1.1}
+@media print{body{margin:0;max-width:none;padding:0}}`;
 function openDoc(id) {
   const [t, html] = DOC(id); docId = id;
   $('#paper').innerHTML = html;
@@ -852,7 +858,7 @@ const ACT = {
   only(id) { U.f = { only: id }; location.hash = 'tehnika'; }, branch(id) { U.f = { br: id }; keep = true; },
   addrow() { const r = $('#rows'), k = r.children.length; r.insertAdjacentHTML('beforeend', row(k, S.types[0].id)); $('#d-t' + k).focus(); },
   reset() { undo = { s: JSON.stringify(S), full: true }; S = seed(); if (!by(S.users, U.me)) U.me = 1; write(KEY, S); U.sel = []; U.scan = null; render(); toast('Исходный пример возвращён', '', true); },
-  savedoc() { const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].filter(r => !(r instanceof CSSFontFaceRule)).map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n'); save(`${DOC(docId)[0]}.html`, `<!DOCTYPE html><html lang="ru" data-theme="light"><meta charset="utf-8"><title>${esc(DOC(docId)[0])}</title><style>${css}@media print{body>#doc{display:block!important}}#doc{display:block;position:static}</style><body><div id="doc"><div class="paper">${$('#paper').innerHTML}</div></div></body></html>`); },
+  savedoc() { const t = DOC(docId)[0]; save(`${t}.html`, `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>${esc(t)}</title><style>${DOCCSS}</style></head><body>${$('#paper').innerHTML}</body></html>`); },
   csv() {
     const v = route()[0], R = tableRows(v), q = x => { x = String(x ?? ''); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
     if (R.length) save({ tehnika: 'tehnika', zhurnal: 'zhurnal', otchety: 'otchet' }[v] + '-' + iso(Date.now()) + '.csv', '\ufeff' + [Object.keys(R[0]), ...R.map(Object.values)].map(r => r.map(q).join(';')).join('\r\n'));
