@@ -1,9 +1,9 @@
-// Собирает пять вариантов в docs/1 … docs/5: node site/five/build.mjs [номер]
+// Собирает варианты в docs/1 … docs/12: node site/five/build.mjs [номер]
 import { readFileSync as read, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-const dir = dirname(fileURLToPath(import.meta.url)), up1 = join(dir, '..'), docs = join(dir, '..', '..', 'docs'), only = process.argv[2] ? [+process.argv[2]] : [1, 2, 3, 4, 5];
+const dir = dirname(fileURLToPath(import.meta.url)), up1 = join(dir, '..'), docs = join(dir, '..', '..', 'docs'), only = process.argv[2] ? [+process.argv[2]] : Array.from({ length: 12 }, (_, i) => i + 1);
 const DATAJS = ['data.js', 'content.js', 'en.js'], CORE = ['year.js', 'core.js', 'chart.js', 'widgets.js', 'pages.js'], LANG = ['ru', 'ky', 'en'], missing = new Set();
 const LIBS = { 2: ['uzor.js'] }, FONTS = JSON.parse(read(join(dir, 'fonts.json'), 'utf8'));
 mkdirSync(join(docs, 'v'), { recursive: true });
