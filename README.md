@@ -34,7 +34,7 @@ node site/build.mjs --release https://www.tolubaybank.kg
 
 Папка `docs` содержит готовый сайт: стартовую страницу, оба стиля и сравнение для банка. Адрес: https://hades-db.github.io/Tolubai-Bank/
 
-Включается один раз: Settings → Pages → Deploy from a branch, ветка `claude/upbeat-wozniak-4m5nme`, папка `/docs`. После правок обновите папку и отправьте коммит:
+Pages смотрит в корень ветки `main`, файл `index.html` в корне сразу открывает `docs`. После правок обновите папку и отправьте коммит в `main`:
 
 ```bash
 node site/pages.mjs
