@@ -1,33 +1,35 @@
-/* Новый бренд «Толу»: ложится поверх styles.css и style-b.css */
+/* Новая айдентика Толубай Банка: масти коней. Ложится поверх styles.css и style-b.css */
 @font-face{font-family:Onest;src:url(assets/onest-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Onest;src:url(assets/onest-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Onest;src:url(assets/onest-cyrillic-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0460-048F,U+0492-04AF,U+04B2-052F}
 .tc body{font-family:Onest,system-ui,sans-serif}
-.tc:not(.vis){--ap:#ff7426;--blue:#1d1410;--deep:#1d1410;--sky:#f7f3ef;--ink:#1d1410;--mute:#6b5d55;--line:#e6ded7;--red:#1d1410;--disc:#ff7426}
-.word{display:block;height:auto;overflow:visible}.logo .word{height:36px;width:auto}
+.tc:not(.vis){--kok:#a9c8ff;--jeerde:#e2511f;--toru:#7a2f1a;--sary:#f6be3b;--blue:#1f0f0a;--deep:#1f0f0a;--sky:#f0f4fa;--ink:#1f0f0a;--mute:#66564f;--line:#dbe2ec;--red:#1f0f0a}
+.word{display:block;height:auto;overflow:visible}.logo .word{height:42px;width:auto}
 .tc:not(.vis) h1,.tc:not(.vis) h2{font-weight:750;letter-spacing:-.045em}
-.tc:not(.vis) .btn:not(.alt):not(.line):hover,.tc:not(.vis) .btn.alt:hover{background:#45342b}
-.tc:not(.vis) input[type=range]{--blue:#ff7426}.tc:not(.vis) .ticks li::before{border-color:var(--ap)}.tc:not(.vis) .safe .ticks li::before{border-color:var(--ap)}
-/* первый экран и шапки страниц: поле цвета «өрүк» */
-.tc:not(.vis) .blue{background:var(--ap);color:var(--ink)}.tc:not(.vis) .blue .small{color:var(--ink)}.tc:not(.vis) .blue .facts dt{color:var(--ink)}.tc:not(.vis) .blue .ticks li{border-color:#1d141033}.tc:not(.vis) .blue .ticks li::before{border-color:var(--ink)}
-.tc:not(.vis) .hero .panel,.tc:not(.vis) .mapband .sel,.tc:not(.vis) .blue .panel{background:#fff}.tc:not(.vis) .mapband .seg{background:#ffffff59}.tc:not(.vis) .blue .btn.line{color:var(--ink)}
-.heroC{background:var(--ap);color:var(--ink);padding-top:clamp(20px,3vw,44px)}
-.hc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center;margin-bottom:clamp(24px,3vw,44px)}
-.heroC h1{font-size:clamp(20px,2.2vw,30px)!important;letter-spacing:-.02em!important;line-height:1.3!important;font-weight:650!important}.heroC h1 b{display:block;font-size:min(23vw,250px);letter-spacing:-.075em;line-height:.95;font-weight:800;margin-left:-.04em;white-space:nowrap}
-.heroC .lead{margin-top:14px}
-.disc{position:relative;width:clamp(150px,29vw,390px);aspect-ratio:1;border-radius:50%;background:#ffffff66;overflow:hidden;flex:none}.disc i{position:absolute;inset:auto 0 0;height:100%;background:var(--ink)}.disc::after{content:"";position:absolute;width:21%;aspect-ratio:1;border-radius:50%;background:#fff;left:57.5%;top:21.5%}
-@media(prefers-reduced-motion:no-preference){.disc i{transition:height .45s cubic-bezier(.3,.9,.3,1)}}
-.tc:not(.vis) .heroC .panel{display:grid!important;grid-template-columns:auto 1fr 1fr;gap:18px 44px;align-items:end;box-shadow:none;background:#fff}
+.tc:not(.vis) .btn:not(.alt):not(.line):hover,.tc:not(.vis) .btn.alt:hover{background:var(--toru)}
+.tc:not(.vis) input[type=range]{--blue:#e2511f}.tc:not(.vis) .ticks li::before,.tc:not(.vis) .blue .ticks li::before{border-color:var(--jeerde)}.tc:not(.vis) .safe .ticks li::before{border-color:var(--sary)}
+/* поле цвета «көк»: первый экран и шапки страниц */
+.tc:not(.vis) .blue{background:var(--kok);color:var(--ink);--cut:#a9c8ff}.tc:not(.vis) .blue .small,.tc:not(.vis) .blue .facts dt{color:var(--ink)}.tc:not(.vis) .blue .ticks li{border-color:#1f0f0a33}
+.tc:not(.vis) .hero .panel,.tc:not(.vis) .mapband .sel,.tc:not(.vis) .blue .panel{background:#fff}.tc:not(.vis) .mapband .seg{background:#ffffff66}.tc:not(.vis) .blue .btn.line{color:var(--ink)}
+.heroC{background:var(--kok);color:var(--ink);padding-top:clamp(20px,3vw,44px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hc{align-self:center;padding-bottom:28px}.heroC h1{font-size:clamp(20px,2.2vw,30px)!important;letter-spacing:-.02em!important;line-height:1.3!important;font-weight:650!important}.heroC h1 b{display:block;font-size:min(23vw,220px);letter-spacing:-.075em;line-height:.95;font-weight:800;margin-left:-.04em;white-space:nowrap}
+.heroC .lead{margin-top:16px;max-width:24em}
+/* шесть голов внахлёст, передняя крупнее */
+.herd{position:relative;align-self:end;height:clamp(150px,29vw,390px);overflow:hidden}.herd span{position:absolute;bottom:0;transition:transform .5s cubic-bezier(.3,.9,.3,1);will-change:transform}.herd span.off{transform:translateY(105%)}.herd svg{display:block;width:100%;height:auto}
+.herd span:nth-child(1){width:62%;right:0;z-index:6}.herd span:nth-child(2){width:50%;right:25%;z-index:5}.herd span:nth-child(3){width:42%;right:44%;z-index:4}.herd span:nth-child(4){width:35%;right:58%;z-index:3}.herd span:nth-child(5){width:29%;right:69%;z-index:2}.herd span:nth-child(6){width:23%;right:78%;z-index:1}
+@media(prefers-reduced-motion:reduce){.herd span{transition:none}}
+.tc:not(.vis) .heroC .panel{grid-column:1/-1;display:grid!important;grid-template-columns:auto 1fr 1fr;gap:18px 44px;align-items:end;box-shadow:none;background:#fff;position:relative;z-index:7}
 .heroC .panel>.f{margin:0}.heroC .panel>.seg{align-self:center}.heroC .panel>.res{grid-column:1/3;grid-template-columns:repeat(4,auto);margin:6px 0 0;align-items:end}.heroC .panel>.btn{width:auto;justify-self:end}.heroC .panel>.small{grid-column:1/-1;margin:0!important}.heroC #dnote:empty{display:none}
-.tc:not(.vis) .seg{background:#efe8e2}
-/* карточки: круг вместо рисунков, уровень показывает ставку на глаз не меняя её */
-.tc:not(.vis) .tiles .tile{--a:#ffb487;--b:#ff7426;--c:#1d1410;--w:#fff}.tc:not(.vis) .tile:hover{background:#ffe9db}.tc:not(.vis) .lart{--a:#ffb487;--b:#ff7426;--c:#1d1410}
-.tc:not(.vis) .card{background:var(--ap);color:var(--ink);box-shadow:0 30px 50px -26px #1d1410aa}.tc:not(.vis) .card::before{background:radial-gradient(circle at 68% 32%,#fff 0 10.4%,transparent 10.8%),var(--ink);border-radius:50%;opacity:1;width:78%;right:-26%;top:6%}.tc:not(.vis) .card .row:last-child strong{color:#fff}.tc:not(.vis) .card .word{height:28px;width:auto;--disc:#1d1410}
-.tc:not(.vis) .cardband{background:#fff}.tc:not(.vis) .blue .card{background:var(--ink);color:#fff}.tc:not(.vis) .blue .card::before{background:radial-gradient(circle at 68% 32%,#fff 0 10.4%,transparent 10.8%),var(--ap)}.tc:not(.vis) .blue .card .word{--disc:#fff;--eye:#1d1410}
-.tc:not(.vis) .phone{background:#1d1410;box-shadow:0 34px 60px -26px #1d1410aa}.tc:not(.vis) .scr{background:#f7f3ef}.tc:not(.vis) .bal{background:radial-gradient(circle at calc(100% - 27px) 29px,#fff 0 6px,transparent 6.6px),radial-gradient(circle at calc(100% - 38px) 40px,var(--ink) 0 27px,transparent 27.6px),var(--ap);color:var(--ink);background-blend-mode:normal}.tc:not(.vis) .acts svg{color:var(--ap)}
-.tc:not(.vis) .pin{background:#c9b8ac}.tc:not(.vis) .pin.office{background:var(--ap)}.tc:not(.vis) .pin.l,.tc:not(.vis) .pin.r{background:var(--ink)}.tc:not(.vis) .map{background-color:#fff}
-.tc:not(.vis) .term rect[fill="#d8321f"]{fill:#ff7426}.tc:not(.vis) .term path[stroke]{stroke:#ff7426}.tc:not(.vis) .term rect[fill="#071a36"]{fill:#45342b}.tc:not(.vis) .term rect[fill="#335b8c"]{fill:#8a7466}.tc:not(.vis) .term rect[fill="#d9e9f8"]{fill:#fff}
-.tc:not(.vis) .pdf::before{color:#b8430a}.tc:not(.vis) .concept{background:var(--ink);color:#fff;border:0}
-.tc.vis .disc{display:none}.tc.vis .word{--disc:#000}
-@media(max-width:900px){.tc:not(.vis) .heroC .panel{grid-template-columns:minmax(0,1fr)}.heroC .panel>.res{grid-column:auto;grid-template-columns:1fr 1fr}.heroC .panel>.btn{width:100%}}
-@media(max-width:620px){.hc{grid-template-columns:minmax(0,1fr) 104px;gap:14px}.disc{width:104px}.heroC h1 b{font-size:21vw}.heroC .lead{grid-column:1/-1;margin:0}.logo .word{height:29px}}
+.tc:not(.vis) .seg{background:#e4ebf5}
+/* каждому продукту своя масть */
+.tc:not(.vis) .tiles .tile{min-height:420px}.tc:not(.vis) .tile:nth-child(1){background:var(--jeerde);--a:#ffd9b0;--b:#f6be3b;--c:#1f0f0a;--w:#fff}.tc:not(.vis) .tile:nth-child(2){background:var(--kok);--a:#fff;--b:#dfe8f6;--c:#1f0f0a;--w:#a9c8ff}.tc:not(.vis) .tile:nth-child(3){background:var(--sary);--a:#e2511f;--b:#7a2f1a;--c:#1f0f0a;--w:#fff}.tc:not(.vis) .tile:hover:nth-child(n){filter:brightness(1.04)}.tc:not(.vis) .lart{--a:#a9c8ff;--b:#7fa9ee;--c:#1f0f0a}
+.tc:not(.vis) .card{background:var(--kok);color:var(--ink);--cut:#a9c8ff;box-shadow:0 30px 50px -26px #1f0f0a99}.tc:not(.vis) .card::before{background:url(assets/horse-jeerde.svg) center/contain no-repeat;opacity:1;width:72%;right:-9%;top:auto;bottom:-19%}.tc:not(.vis) .card .word{height:44px;width:auto}.tc:not(.vis) .card .row:last-child strong{color:#fff}
+.tc:not(.vis) .blue .card{background:var(--ink);color:#fff;--cut:#1f0f0a}.tc:not(.vis) .cardband{background:#fff;--cut:#fff}
+.tc:not(.vis) .phone{background:#1f0f0a;box-shadow:0 34px 60px -26px #1f0f0aaa}.tc:not(.vis) .scr{background:#f0f4fa}.tc:not(.vis) .bal{background:url(assets/horse-jeerde.svg) calc(100% + 12px) 40px/88px no-repeat,var(--kok);color:var(--ink);background-blend-mode:normal}.tc:not(.vis) .acts svg{color:var(--jeerde)}
+.tc:not(.vis) .pin{background:#7fa9ee}.tc:not(.vis) .pin.office{background:var(--jeerde)}.tc:not(.vis) .pin.l,.tc:not(.vis) .pin.r{background:var(--ink)}.tc:not(.vis) .map{background-color:#fff}
+.tc:not(.vis) .term rect[fill="#d8321f"]{fill:#e2511f}.tc:not(.vis) .term path[stroke]{stroke:#e2511f}.tc:not(.vis) .term rect[fill="#071a36"]{fill:#4a2a20}.tc:not(.vis) .term rect[fill="#335b8c"]{fill:#8a6f64}.tc:not(.vis) .term rect[fill="#d9e9f8"]{fill:#fff}
+.tc:not(.vis) .pdf::before{color:#b83c12}.tc:not(.vis) .concept{background:var(--ink);color:#fff;border:0}
+.tc.vis .herd{display:none}.tc.vis .word{--h:#000}
+@media(max-width:900px){.tc:not(.vis) .heroC .panel{grid-template-columns:minmax(0,1fr)}.heroC .panel>.res{grid-column:auto;grid-template-columns:1fr 1fr}.heroC .panel>.btn{width:100%}.tc:not(.vis) .tiles .tile{min-height:0}}
+@media(max-width:620px){.heroC{grid-template-columns:minmax(0,1fr)}.heroC h1 b{font-size:29vw}.hc{padding-bottom:14px}.herd{height:46vw;width:100%}.herd span:nth-child(1){width:47%}.herd span:nth-child(2){width:39%;right:23%}.herd span:nth-child(3){width:33%;right:41%}.herd span:nth-child(4){width:28%;right:55%}.herd span:nth-child(5){width:23%;right:67%}.herd span:nth-child(6){width:19%;right:78%}.logo .word{height:33px}}
+@media(max-width:520px){.tc:not(.vis) .pay .card .word{height:31px}.pay .chip{flex:none;width:42px;height:31px}}

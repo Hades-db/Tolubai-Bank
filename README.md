@@ -3,8 +3,8 @@
 Концепт нового сайта Толубай Банка (кыргызский, русский, английский). Это не официальный сайт банка.
 
 - `site/preview.html`: весь сайт одним файлом, открывается в браузере без сервера
-- `site/preview-brand.html`: сайт в новом бренде «Толу» (`site/brand.css`, сборка `node site/build.mjs --brand`)
-- `site/brand.html`, `site/brandbook.css`: страница бренда, логотипы в `site/assets/tolu-*.svg`
+- `site/preview-brand.html`: сайт в новой айдентике, конь и палитра мастей (`site/brand.css`, сборка `node site/build.mjs --brand`)
+- `site/brand.html`, `site/brandbook.css`: страница бренда, логотипы в `site/assets/tolubay-*.svg`
 - `site/preview-a.html`: запасной стиль с горами
 - `site/style-b.css`: основной белый стиль поверх `site/styles.css`
 - `site/pokaz-preview.html`: страница для встречи с банком, «было и стало» (исходник `pokaz.html`, `pokaz.css`)
@@ -35,7 +35,7 @@ node site/build.mjs --release https://www.tolubaybank.kg
 
 ## GitHub Pages
 
-Папка `docs` содержит готовый сайт: стартовую страницу, бренд «Толу» (`docs/brand`), сайт в нём (`docs/c`), сайт со старым именем (`docs/b`), сравнение для банка (`docs/pokaz`) и запасной стиль с горами (`docs/a`). Адрес: https://hades-db.github.io/Tolubai-Bank/
+Папка `docs` содержит готовый сайт: стартовую страницу, новую айдентику (`docs/brand`), сайт в ней (`docs/c`), прежний белый стиль (`docs/b`), сравнение для банка (`docs/pokaz`) и запасной стиль с горами (`docs/a`). Адрес: https://hades-db.github.io/Tolubai-Bank/
 
 Pages смотрит в корень ветки `main`, файл `index.html` в корне сразу открывает `docs`. После правок обновите папку и отправьте коммит в `main`:
 

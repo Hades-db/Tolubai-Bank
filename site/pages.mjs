@@ -1,5 +1,5 @@
 // Готовит папку docs для GitHub Pages: node site/pages.mjs
-// brand: новый бренд «Толу», c: сайт в новом бренде, b: сайт со старым именем, a: запасной стиль с горами, pokaz: сравнение для банка
+// brand: новая айдентика, c: сайт в ней, b: прежний белый стиль, a: запасной стиль с горами, pokaz: сравнение для банка
 import { execFileSync } from 'node:child_process';
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

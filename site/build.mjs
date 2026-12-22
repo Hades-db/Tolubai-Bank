@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const dir = dirname(fileURLToPath(import.meta.url)), has = f => process.argv.includes(f);
-// Основной стиль белый, папка dist. --style-a: запасной стиль с горами, папка dist-a. --brand: новый бренд «Толу», папка dist-brand. --forms: формы отправляют данные в server.mjs
+// Основной стиль белый, папка dist. --style-a: запасной стиль с горами, папка dist-a. --brand: новая айдентика, папка dist-brand. --forms: формы отправляют данные в server.mjs
 const brand = has('--brand'), styleB = !has('--style-a'), forms = has('--forms'), name = brand ? 'dist-brand' : styleB ? 'dist' : 'dist-a', out = join(dir, name);
 const at = process.argv.indexOf('--release'), base = at > 0 ? new URL(process.argv[at + 1]).href.replace(/\/$/, '') : null;
 const LANGS = ['ru', 'ky', 'en'], scripts = ['data.js', 'content.js', 'en.js', 'app.js'];
@@ -35,7 +35,7 @@ for (const lang of LANGS) for (const key of R.keys) {
 <meta name="description" content="${esc(p.desc)}">
 ${robots}${base ? `<link rel="canonical" href="${base}/${lang}/${path}">\n` : ''}${alternates(path)}<meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
-<link rel="icon" href="${up}assets/${brand ? 'tolu-icon.svg' : 'emblem.png'}">
+<link rel="icon" href="${up}assets/${brand ? 'tolubay-icon.svg' : 'emblem.png'}">
 <link rel="stylesheet" href="${up}styles.css">
 ${styleB ? `<link rel="stylesheet" href="${up}style-b.css">\n` : ''}${brand ? `<link rel="stylesheet" href="${up}brand.css">\n` : ''}${faq}</head>
 <body>
