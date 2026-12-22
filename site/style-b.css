@@ -1,0 +1,36 @@
+/* Стиль Б: белый фон, крупные цифры, один синий. Ложится поверх styles.css. В режиме для слабовидящих не действует */
+.tb:not(.vis){--blue:#1a4fd6;--deep:#0b1220;--sky:#f3f5f8;--ink:#0b1220;--mute:#5b6677;--line:#e2e6ec;--red:#0b1220}
+.tb:not(.vis) .concept{background:#fff;color:var(--mute);border-bottom:1px solid var(--line)}
+.tb:not(.vis) header{border:0;background:#ffffffeb;padding-block:18px}
+.tb:not(.vis) .logo{color:var(--ink)}.tb:not(.vis) nav a:hover,.tb:not(.vis) nav a[aria-current]{background:none;color:var(--blue)}
+.tb:not(.vis) h1{font-weight:600;letter-spacing:-.04em;font-size:clamp(40px,6.4vw,84px);line-height:1}
+.tb:not(.vis) h2{font-weight:600;letter-spacing:-.03em;font-size:clamp(30px,3.9vw,50px)}
+.tb:not(.vis) .btn{border-radius:99px;padding-inline:30px}.tb:not(.vis) .btn:not(.alt):not(.line):hover{background:var(--blue)}.tb:not(.vis) .btn.alt{background:var(--ink);color:#fff}.tb:not(.vis) .btn.alt:hover{background:var(--blue)}.tb:not(.vis) .btn.line{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+/* первый экран: цифра и есть картинка */
+.tb:not(.vis) .heroB{padding-top:clamp(12px,2vw,28px)}.heroB h1 span{display:block;font-size:clamp(20px,2.2vw,30px);letter-spacing:-.01em;line-height:1.3;font-weight:550}
+.heroB h1 b{display:block;width:max-content;max-width:100%;font-size:min(25vw,352px);line-height:1;letter-spacing:-.06em;font-weight:750;margin:0 0 0 -.05em;padding:0 .06em .02em 0;white-space:nowrap;font-variant-numeric:tabular-nums;color:transparent;background:url(assets/ornament.svg) 60% 46%/min(34vw,480px),linear-gradient(100deg,#0f3aa8,#1a4fd6 55%,#3f7bff);-webkit-background-clip:text;background-clip:text}
+.tb.vis .heroB h1 b{color:#000;background:none}
+.tb:not(.vis) .heroB .panel{display:grid!important;grid-template-columns:auto 1fr 1fr;gap:18px 44px;align-items:end;box-shadow:none;background:var(--sky);margin-top:10px}
+.heroB .panel>.f{margin:0}.tb:not(.vis) .heroB .panel>.seg{align-self:center}.heroB .panel>.res{grid-column:1/3;grid-template-columns:repeat(4,auto);margin:6px 0 0;align-items:end}.heroB .panel>.btn{width:auto;justify-self:end}.heroB .panel>.small{grid-column:1/-1;margin:0!important}.heroB #dnote:empty{display:none}
+/* внутренние страницы: без сцен */
+.tb:not(.vis) .blue,.tb:not(.vis) .scene{background:#fff;color:var(--ink);padding-block:clamp(32px,4.5vw,68px) clamp(40px,5vw,76px)}
+.tb:not(.vis) .blue::before,.tb:not(.vis) .scene::after,.tb:not(.vis) footer::before,.tb:not(.vis) .map::after{display:none}
+.tb:not(.vis) .blue .small{color:var(--mute)}.tb:not(.vis) .blue .facts dt{color:var(--blue)}.tb:not(.vis) .scene>div{padding-top:0}
+.tb:not(.vis) .blue .ticks li{border-color:var(--line)}.tb:not(.vis) .blue .ticks li::before,.tb:not(.vis) .ticks li::before{border-color:var(--blue)}.tb:not(.vis) .blue .steps li::before,.tb:not(.vis) .steps li::before{background:var(--ink);color:#fff}
+.tb:not(.vis) .hero{align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,480px)}.tb:not(.vis) .hero .panel,.tb:not(.vis) .mapband .sel{background:var(--sky);box-shadow:none;animation:none}
+.tb:not(.vis) .sky .panel{background:#fff}.tb:not(.vis) .seg{background:#e6eaf0;border-radius:99px}.tb:not(.vis) .seg button{border-radius:99px}.tb:not(.vis) .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:none}.tb:not(.vis) .mapband .seg button{color:var(--ink)}
+.tb:not(.vis) .facts dt{font-weight:600;font-size:clamp(30px,3vw,42px);letter-spacing:-.04em}
+/* четыре дела: строка ссылок */
+.tb:not(.vis) .tasks{background:#fff;color:var(--ink);border-block:1px solid var(--line)}.tb:not(.vis) .tasks a{color:var(--ink);border-color:var(--line)}.tb:not(.vis) .tasks a:hover{background:var(--sky)}.tb:not(.vis) .tasks span{color:var(--mute)}.tb:not(.vis) .dot{border-color:var(--mute)}.tb:not(.vis) .dot.on{background:var(--ok);border-color:var(--ok)}
+.tb:not(.vis) .tiles{grid-template-columns:repeat(3,1fr)}.tb:not(.vis) .tiles .tile{background:var(--sky);color:var(--ink);--a:#c9d6f7;--b:#8faaf0;--c:#0b1220;--w:#fff;min-height:400px}.tb:not(.vis) .tile b{color:var(--ink);font-weight:600;font-size:clamp(40px,5vw,68px)}.tb:not(.vis) .tile:hover{background:#e9eef9}.tb:not(.vis) .art{margin-left:0;width:190px}
+.tb:not(.vis) .lart{--a:#c9d6f7;--b:#8faaf0;--c:#0b1220}
+.tb:not(.vis) .card{background:linear-gradient(125deg,#14203a,#0b1220);rotate:0deg}.tb:not(.vis) .card::before{opacity:.13}
+.tb:not(.vis) .dep b,.tb:not(.vis) .res .big{font-weight:600;color:var(--ink)}
+/* единственный тёмный блок: безопасность, вместе с подвалом */
+.tb:not(.vis) .safe{border-radius:36px;margin:0 max(12px,calc((100vw - 1360px)/2)) 12px;padding-inline:clamp(24px,5.5vw,80px)}
+.tb:not(.vis) footer{background:#fff;color:var(--ink);border-top:1px solid var(--line);padding-top:56px!important}.tb:not(.vis) footer a{color:var(--ink)}.tb:not(.vis) footer .end{border-color:var(--line);color:var(--mute)}
+.tb:not(.vis) .map{background:repeating-linear-gradient(0deg,#0b122010 0 1px,transparent 1px 11.5%),repeating-linear-gradient(90deg,#0b122010 0 1px,transparent 1px 9.6%),var(--sky)}.tb:not(.vis) .pin{background:#8faaf0}.tb:not(.vis) .pin.office,.tb:not(.vis) .pin.l,.tb:not(.vis) .pin.r{background:var(--blue)}
+.tb:not(.vis) .pdf::before{color:var(--blue)}.tb:not(.vis) .enter{background:var(--ink)}
+@media(max-width:900px){.tb:not(.vis) .hero,.tb:not(.vis) .tiles{grid-template-columns:minmax(0,1fr)}.tb:not(.vis) .tiles .tile{min-height:0}.tb:not(.vis) .heroB .panel{grid-template-columns:minmax(0,1fr)}.heroB .panel>.res{grid-column:auto;grid-template-columns:1fr 1fr}.heroB .panel>.btn{width:100%}.tb:not(.vis) .safe{border-radius:26px}}
+.tb:not(.vis) .term path:first-child{fill:#e2e6ec}
+@media(max-width:520px){.tb:not(.vis) .panel .seg,.tb:not(.vis) .mapband .seg{border-radius:26px}}

@@ -122,3 +122,4 @@ textarea.inp{resize:vertical;display:block;line-height:1.45}
 .p-ba{padding-top:clamp(48px,6vw,84px)}
 @media(max-width:520px){.tf td{font-size:15.5px;padding-right:8px}.tf th{font-size:14px;padding-right:8px;white-space:normal}.tf td:first-child{min-width:0}.dt td,.dt th{font-size:14.5px;padding-right:4px}.dt td:first-child,.dt th:first-child{padding-right:2px}}
 .nb{white-space:nowrap}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}.done{background:var(--sky)!important;box-shadow:none!important}button:disabled{opacity:.6;cursor:wait}

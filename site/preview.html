@@ -131,6 +131,7 @@ textarea.inp{resize:vertical;display:block;line-height:1.45}
 .p-ba{padding-top:clamp(48px,6vw,84px)}
 @media(max-width:520px){.tf td{font-size:15.5px;padding-right:8px}.tf th{font-size:14px;padding-right:8px;white-space:normal}.tf td:first-child{min-width:0}.dt td,.dt th{font-size:14.5px;padding-right:4px}.dt td:first-child,.dt th:first-child{padding-right:2px}}
 .nb{white-space:nowrap}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}.done{background:var(--sky)!important;box-shadow:none!important}button:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
@@ -662,6 +663,8 @@ const A = s => lang !== 'en' ? s : s.replace('ул. ', '').replace('Аптека
 const P = a => L(a[0], a[1], a[2]);
 // Две сборки одного сайта. preview.html: одна страница, адреса вида #vklady.
 // build.mjs: отдельный файл на раздел и язык, он задаёт STATIC = { key, lang, up } и адреса /ru/vklady/
+// THEME 'b': второй вариант оформления, стили в style-b.css
+const B = globalThis.THEME === 'b';
 const site = globalThis.STATIC, SSR = typeof document === 'undefined';
 const path = k => k === 'home' ? '' : k.startsWith('novost-') ? `novosti/${k.slice(7)}/` : k + '/';
 const url = (k, q) => site ? `${site.up}${lang}/${path(k)}${q ? '?' + new URLSearchParams(q) : ''}` : '#' + k;
@@ -711,7 +714,7 @@ function bindDep() {
     $('#dml').textContent = d.top ? L('Внесёте всего', 'Жалпы салымыңыз') : L('Каждый месяц', 'Ай сайын');
     $('#dinc').textContent = bad ? '—' : `${n(inc, dp)} ${c}`; $('#dmon').textContent = bad ? '—' : `${n(d.top ? S.sum + add * (m - stop) : inc / m, dp)} ${c}`;
     $('#dnote').textContent = S.plan === 'zlato' ? L('Пополнять можно до последних 6 месяцев срока.', 'Мөөнөттүн акыркы 6 айына чейин толуктоого болот.') : S.plan === 'kids' ? L('Проценты выплачиваются в конце срока.', 'Пайыздар мөөнөттүн аягында төлөнөт.') : '';
-    $('#drate').textContent = pct(r); $('#deff').textContent = pct(e); fill(sr); fill(tr);
+    $('#drate').textContent = pct(r); if ($('#bigrate')) $('#bigrate').textContent = pct(r); $('#deff').textContent = pct(e); fill(sr); fill(tr);
   };
   if ($('#dplan')) $('#dplan').onchange = e => { S.plan = e.target.value; if (!plan()[S.cur]) S.cur = 'KGS'; S.sum = null; S.ti = 99; set(); };
   sum.oninput = () => { S.sum = Math.min(digits(sum.value), 1e9); draw(); }; sum.onblur = () => sum.value = n(S.sum);
@@ -830,12 +833,14 @@ const index = () => [
 // Все слова запроса должны встретиться; совпадение в заголовке выше
 function bindFeedback() {
   const f = $('#fb'); if (!f) return;
-  f.onsubmit = e => { e.preventDefault(); const v = i => $('#' + i).value.trim(), bad = {};
+  f.onsubmit = async e => { e.preventDefault(); const v = i => $('#' + i).value.trim(), bad = {};
     if (v('fm').length < 10) bad.fm = L('Опишите ситуацию подробнее', 'Кырдаалды толугураак жазыңыз', 'Please describe the situation in more detail');
     if (v('fn').split(/\s+/).length < 2) bad.fn = L('Напишите фамилию и имя', 'Фамилияңызды жана атыңызды жазыңыз');
     if (!/^\S+@\S+\.\S+$/.test(v('fc')) && !/^(996\d{9}|0\d{9})$/.test(v('fc').replace(/\D/g, ''))) bad.fc = L('Укажите телефон или почту', 'Телефон же почта көрсөтүңүз', 'Enter a phone number or email');
     ['fm', 'fn', 'fc'].forEach(i => { $('#' + i + '-e').textContent = bad[i] || ''; $('#' + i).setAttribute('aria-invalid', !!bad[i]); $('#' + i).setAttribute('aria-describedby', i + '-e'); });
     const first = Object.keys(bad)[0]; if (first) return $('#' + first).focus();
+    const ok = await send(f, 'feedback', { type: ['complaint', 'idea', 'thanks'][$('#ft').selectedIndex], message: v('fm'), name: v('fn'), contact: v('fc') }); if (!ok) return;
+    if (ok.id) { accepted(f, ok.id, L('Сотрудник увидит его в списке обращений.', 'Кызматкер аны кайрылуулардын тизмесинен көрөт.', 'Staff will see it in their list.')); return; }
     f.parentNode.innerHTML = `<div class="panel" style="background:var(--sky);box-shadow:none" tabindex="-1" id="done"><h2>${L('Так выглядит принятое обращение', 'Кабыл алынган кайрылуу ушундай көрүнөт', 'This is what an accepted message looks like')}</h2><p class="lead" style="margin-top:14px">${L('Это концепт, поэтому в банк ничего не ушло. Позвоните:', 'Бул концепт, банкка эч нерсе жөнөтүлгөн жок. Чалыңыз:', 'This is a concept, so nothing was sent. Please call')} ${DATA.phones[0]}</p></div>`; $('#done').focus();
   };
 }
@@ -855,6 +860,22 @@ function openSearch() {
 const faqList = (k, open) => DATA.faq.map((f, i) => [f, i]).filter(([f]) => !k || f[0] === k).map(([f, i]) => `<details id="faq${i}"${open === i ? ' open' : ''}><summary>${P(f[1])}</summary><p>${P(f[2])}</p>${k ? '' : `<p><a href="#${f[0]}">${P(PAGES[f[0]].t)}</a></p>`}</details>`).join('');
 const faqBand = k => `<section class="band"><div class="two top"><div><h2>${L('Частые вопросы', 'Көп берилүүчү суроолор')}</h2><p style="margin-top:18px"><a href="#voprosy">${L('Все вопросы', 'Бардык суроолор')}</a></p></div><div class="faq">${faqList(k)}</div></div></section>`;
 
+// Отправка форм. API есть только в сборке для server.mjs, иначе данные никуда не уходят
+const API = site?.api;
+const formNote = () => API ? L('Демонстрация: запись сохранится на тестовом сервере и в банк не попадёт. Не вводите настоящие данные.', 'Демонстрация: жазуу тесттик серверде сакталат, банкка жетпейт. Чыныгы маалымат киргизбеңиз.', 'Demo: the entry is saved on a test server and does not reach the bank. Do not enter real data.') : L('Это концепт: введённые данные никуда не отправляются.', 'Бул концепт: киргизилген маалымат эч жакка жөнөтүлбөйт.');
+async function send(f, kind, data) {
+  if (!API) return { id: null };
+  const b = $('button.btn', f), e = $('.sent-e', f); b.disabled = true; e.textContent = '';
+  try {
+    const x = await fetch(site.up + API + kind, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...data, lang, website: $('[name=website]', f).value }) });
+    if (x.ok) return await x.json();
+    e.textContent = x.status === 429 ? L('Слишком много попыток. Попробуйте через несколько минут.', 'Өтө көп аракет. Бир нече мүнөттөн кийин кайталаңыз.', 'Too many attempts. Try again in a few minutes.') : L('Проверьте поля и отправьте ещё раз.', 'Талааларды текшерип, кайра жөнөтүңүз.', 'Check the fields and send again.');
+  } catch { e.textContent = L('Нет связи с сервером. Данные остались в форме, попробуйте ещё раз.', 'Сервер менен байланыш жок. Маалымат формада калды, кайра аракет кылыңыз.', 'No connection to the server. Your data is still in the form, try again.'); }
+  b.disabled = false; return null;
+}
+function accepted(f, id, text) { f.parentNode.innerHTML = rel(`<div class="panel done" tabindex="-1" id="done"><h2>${L('Принято, номер', 'Кабыл алынды, номери', 'Received, number')} ${+id}</h2><p class="lead" style="margin:14px 0 22px">${text} ${L('Это демонстрация, в банк запись не попала.', 'Бул демонстрация, жазуу банкка жеткен жок.', 'This is a demo, the bank did not receive it.')}</p><a class="btn" href="#home">${L('На главную', 'Башкы бетке')}</a></div>`); $('#done').focus(); }
+const formEnd = () => `<p class="err sent-e" role="alert"></p><label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label><p class="small">${formNote()}</p>`;
+
 /* Заявка */
 const REG = [['Бишкек', 'Бишкек'], ['Ош', 'Ош'], ['Чуйская область', 'Чүй облусу'], ['Таласская область', 'Талас облусу'], ['Иссык-Кульская область', 'Ысык-Көл облусу'], ['Нарынская область', 'Нарын облусу'], ['Джалал-Абадская область', 'Жалал-Абад облусу'], ['Ошская область', 'Ош облусу'], ['Баткенская область', 'Баткен облусу']];
 function applyPage() {
@@ -863,14 +884,14 @@ function applyPage() {
   <div><form id="ap" novalidate>
   <div><label for="fio">${L('Фамилия, имя, отчество', 'Фамилиясы, аты, атасынын аты')}</label><input class="inp" id="fio" autocomplete="name"><p class="err" id="fio-e"></p></div>
   <div class="pair"><div><label for="dob">${L('Дата рождения', 'Туулган күнү')}</label><input class="inp" id="dob" type="date" autocomplete="bday"><p class="err" id="dob-e"></p></div><div><label for="tel">${L('Телефон', 'Телефон')}</label><input class="inp" id="tel" type="tel" autocomplete="tel" placeholder="+996 ___ ______"><p class="err" id="tel-e"></p></div></div>
-  <div><label for="reg">${L('Где вы живёте', 'Кайда жашайсыз')}</label><select id="reg">${REG.map(r => `<option>${P(r)}`).join('')}</select></div>
+  <div><label for="reg">${L('Где вы живёте', 'Кайда жашайсыз')}</label><select id="reg">${REG.map(r => `<option value="${r[0]}">${P(r)}`).join('')}</select></div>
   <div><label class="ok"><input type="checkbox" id="agree"><span>${L('Согласен на обработку персональных данных', 'Жеке маалыматтарымды иштетүүгө макулмун')}</span></label><p class="err" id="agree-e"></p></div>
-  <button class="btn">${L('Отправить заявку', 'Арызды жөнөтүү')}</button><p class="small">${L('Это концепт: введённые данные никуда не отправляются.', 'Бул концепт: киргизилген маалымат эч жакка жөнөтүлбөйт.')}</p></form></div></div></section>`;
+  <button class="btn">${L('Отправить заявку', 'Арызды жөнөтүү')}</button>${formEnd()}</form></div></div></section>`;
 }
 function age(s, now = new Date()) { const [y, m, d] = s.split('-').map(Number); return now.getFullYear() - y - (now.getMonth() + 1 < m || now.getMonth() + 1 === m && now.getDate() < d ? 1 : 0); }
 function bindApply() {
   const f = $('#ap'); if (!f) return;
-  f.onsubmit = e => {
+  f.onsubmit = async e => {
     e.preventDefault(); const v = i => $('#' + i).value.trim(), tel = v('tel').replace(/\D/g, ''), bad = {};
     if (v('fio').split(/\s+/).length < 2) bad.fio = L('Напишите фамилию и имя', 'Фамилияңызды жана атыңызды жазыңыз');
     if (!v('dob') || age(v('dob')) > 110) bad.dob = L('Укажите дату рождения', 'Туулган күнүңүздү көрсөтүңүз'); else if (age(v('dob')) < 18) bad.dob = L('Заявку можно подать с 18 лет', 'Арызды 18 жаштан берүүгө болот');
@@ -878,6 +899,8 @@ function bindApply() {
     if (!$('#agree').checked) bad.agree = L('Без согласия банк не сможет вам позвонить', 'Макулдугуңузсуз банк чала албайт');
     ['fio', 'dob', 'tel', 'agree'].forEach(i => { $('#' + i + '-e').textContent = bad[i] || ''; $('#' + i).setAttribute('aria-invalid', !!bad[i]); $('#' + i).setAttribute('aria-describedby', i + '-e'); });
     const first = Object.keys(bad)[0]; if (first) return $('#' + first).focus();
+    const a = S.apply || { loan: 'cash', sum: 100000, term: 12 }, ok = await send(f, 'apply', { ...a, name: v('fio'), born: v('dob'), phone: tel, region: v('reg'), agree: true }); if (!ok) return;
+    if (ok.id) { accepted(f, ok.id, L('Сотрудник увидит её в списке заявок.', 'Кызматкер аны арыздардын тизмесинен көрөт.', 'Staff will see it in their list.')); return; }
     f.parentNode.innerHTML = rel(`<div class="panel" style="background:var(--sky);box-shadow:none" tabindex="-1" id="done"><h2>${L('Так выглядит принятая заявка', 'Кабыл алынган арыз ушундай көрүнөт')}</h2><p class="lead" style="margin:16px 0 24px">${L('Это концепт, поэтому в банк ничего не ушло. Настоящую заявку можно оставить по телефону ', 'Бул концепт, банкка эч нерсе жөнөтүлгөн жок. Чыныгы арызды телефон аркылуу бериңиз: ')}${DATA.phones[0]}.</p><a class="btn" href="#home">${L('На главную', 'Башкы бетке')}</a></div>`); $('#done').focus();
   };
 }
@@ -914,9 +937,12 @@ const depTable = () => { const all = { ...Object.fromEntries(Object.entries(DATA
 return tab([L('Срок', 'Мөөнөтү'), ...Object.keys(all)], DATA.terms.map(m => [m, ...Object.values(all).map(a => a[m] === undefined ? '—' : n(a[m], a[m] % 1 ? (a[m] * 10 % 1 ? 2 : 1) : 0))])).replace('class="tf"', 'class="tf dt"'); };
 const newsPage = x => `<section class="band"><article class="art-n"><p><a href="#novosti">${L('Все новости', 'Бардык жаңылыктар', 'All news')}</a></p><h1>${P(x.t)}</h1><p class="small"><time datetime="${x.id}">${x.date}</time></p>${x.b.map(b => b[0] === 'p' ? `<p>${P(b[1])}</p>` : b[0] === 'h' ? `<h2>${P(b[1])}</h2>` : b[0] === 'l' ? `<ul class="ticks">${b[1].map(y => `<li>${P(y)}</li>`).join('')}</ul>` : `<p><a class="pdf" href="${DATA.files}${b[1]}">${P(b[2])}</a></p>`).join('')}</article></section>`;
 
+const heroA = () => `<section class="band blue hero scene"><div><h1>${L('Вклад до 14,5% годовых в сомах', 'Жылдык 14,5%га чейинки аманат, сом менен')}</h1><p class="lead">${L('Проценты можно получать каждый месяц. Открыть вклад можно от 1 000 сом.', 'Пайыздарды ай сайын алсаңыз болот. Аманатты 1 000 сомдон ачууга болот.')}</p><div class="row"><a class="btn alt" href="#vklady">${L('Сравнить вклады', 'Аманаттарды салыштыруу')}</a></div></div>${depCalc()}</section>`;
+// Ставка в заголовке меняется вместе со сроком в калькуляторе
+const heroB = () => `<section class="band heroB"><h1><span>${L('Вклад в сомах, годовых', 'Сом менен аманат, жылдык', 'Som deposit, a year')}</span><b id="bigrate">${pct(14.5)}</b></h1>${depCalc()}</section>`;
+
 const PAGES = {
-  home: { nav: null, t: ['Главная', 'Башкы бет'], calc: ['cash'], html: () => `
-    <section class="band blue hero scene"><div><h1>${L('Вклад до 14,5% годовых в сомах', 'Жылдык 14,5%га чейинки аманат, сом менен')}</h1><p class="lead">${L('Проценты можно получать каждый месяц. Открыть вклад можно от 1 000 сом.', 'Пайыздарды ай сайын алсаңыз болот. Аманатты 1 000 сомдон ачууга болот.')}</p><div class="row"><a class="btn alt" href="#vklady">${L('Сравнить вклады', 'Аманаттарды салыштыруу')}</a></div></div>${depCalc()}</section>
+  home: { nav: null, t: ['Главная', 'Башкы бет'], calc: ['cash'], html: () => `${B ? heroB() : heroA()}
     ${tasks()}
     ${fxBlock()}
     <section class="band"><div class="head"><h2>${L('Кредит с решением за 1–3 дня', 'Чечими 1–3 күндө чыккан насыя')}</h2><p class="lead">${L('Дни рабочие. Комиссии за рассмотрение и выдачу нет.', 'Жумуш күндөрү. Кароо жана берүү комиссиясы жок.')}</p></div><div class="tiles">${[['home','dk'],['secured',''],['cash','rd']].map(([k, c]) => { const l = DATA.loans.find(x => x.key === k); return `<a class="tile ${c}" href="#kredity" data-go="${k}"><h3>${P(l.name)}</h3>${art(k)}<p>${P(l.about)}</p><b>${L('от', '')} ${l.rate[0]}%${L('', 'дан')}</b></a>`; }).join('')}</div></section>
@@ -987,7 +1013,7 @@ const PAGES = {
     <section class="band"><div class="two top"><div><h1>${L('Написать в банк', 'Банкка жазуу', 'Write to the bank')}</h1><p class="lead" style="margin:18px 0 22px">${L('Жалоба, предложение или благодарность. Опишите, что случилось, где и когда.', 'Арыз, сунуш же ыраазычылык. Эмне, кайда жана качан болгонун жазыңыз.', 'A complaint, a suggestion or thanks. Say what happened, where and when.')}</p><p>${L('Анонимные обращения банк не рассматривает.', 'Анонимдүү кайрылууларды банк карабайт.', 'The bank does not review anonymous messages.')} <a href="${DATA.files}procedurajalobiobrashenii.pdf">${L('Процедура, PDF', 'Тартип, PDF', 'Procedure, PDF')}</a></p></div>
     <div><form id="fb" novalidate><div><label for="ft">${L('Тип обращения', 'Кайрылуунун түрү', 'Type of message')}</label><select id="ft"><option>${L('Жалоба', 'Арыз', 'Complaint')}<option>${L('Предложение', 'Сунуш', 'Suggestion')}<option>${L('Благодарность', 'Ыраазычылык', 'Thanks')}</select></div>
     <div><label for="fm">${L('Сообщение', 'Билдирүү', 'Message')}</label><textarea class="inp" id="fm" rows="5"></textarea><p class="err" id="fm-e"></p></div><div><label for="fn">${L('Фамилия, имя, отчество', 'Фамилиясы, аты, атасынын аты')}</label><input class="inp" id="fn" autocomplete="name"><p class="err" id="fn-e"></p></div><div><label for="fc">${L('Телефон или почта для ответа', 'Жооп үчүн телефон же почта', 'Phone or email for the reply')}</label><input class="inp" id="fc"><p class="err" id="fc-e"></p></div>
-    <button class="btn">${L('Отправить', 'Жөнөтүү', 'Send')}</button><p class="small">${L('Это концепт: введённые данные никуда не отправляются.', 'Бул концепт: киргизилген маалымат эч жакка жөнөтүлбөйт.')}</p></form></div></div></section>` },
+    <button class="btn">${L('Отправить', 'Жөнөтүү', 'Send')}</button>${formEnd()}</form></div></div></section>` },
   zayavka: { hide: 1, t: ['Заявка', 'Арыз'], html: applyPage }
 };
 

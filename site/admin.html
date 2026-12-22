@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заявки и обращения | Толубай Банк, концепт</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#0f1c2e;background:#f3f5f8}[hidden]{display:none!important}
+h1{font-size:28px;line-height:1.15;margin:0}h2{font-size:19px;line-height:1.3;margin:0}p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}
+main{max-width:1080px;margin:auto;padding:28px 18px 60px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.top{justify-content:space-between;margin-bottom:22px}
+button,select,input,.b{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid #aebccd;background:#fff;color:inherit;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}input{cursor:text;width:100%}
+.main{background:#1b5cab;color:#fff;border-color:#1b5cab;font-weight:600}.del{color:#b3200f;border-color:#e3b4ae}:focus-visible{outline:3px solid #d8321f;outline-offset:2px}
+button[aria-pressed=true]{background:#0c3266;color:#fff;border-color:#0c3266}
+#login{max-width:380px;margin:12vh auto;background:#fff;padding:28px;border-radius:18px;display:grid;gap:16px}label{font-weight:600}
+#list{display:grid;gap:12px;margin-top:18px}#list>li{background:#fff;border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px}
+.meta{color:#53637a;font-size:15px}.st{display:inline-block;border-radius:6px;padding:2px 9px;font-size:14px;font-weight:600;background:#d9e9f8;color:#0c3266}.st.new{background:#d8321f;color:#fff}.st.done{background:#dcefe4;color:#115c38}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 20px;margin-top:12px}dt{font-size:14px;color:#53637a}dd{font-weight:550;overflow-wrap:anywhere}.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;max-width:70ch}.act{display:grid;gap:8px;align-content:start}
+.err{color:#b3200f}.empty{background:#fff;border-radius:16px;padding:32px;margin-top:18px}
+@media(max-width:640px){#list>li{grid-template-columns:1fr}.act{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<form id="login" hidden><h1>Вход для сотрудника</h1><div><label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password"></div><p class="err" id="le" role="alert"></p><button class="main">Войти</button><p class="meta">Пароль напечатан в консоли, где запущен сервер.</p></form>
+<main id="app" hidden>
+<div class="row top"><div><h1>Заявки и обращения</h1><p class="meta">Демонстрация, данные хранятся на этом сервере</p></div><div class="row"><button id="re">Обновить</button><a class="b" href="/api/items.csv">Скачать для Excel</a><button id="out">Выйти</button></div></div>
+<div class="row" id="flt" role="group" aria-label="Фильтр"></div><p class="err" id="ae" role="alert"></p><ul id="list"></ul><p class="empty" id="none" hidden></p>
+</main>
+<script>
+{
+const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const LOAN = { cash: 'Без залога', secured: 'Под залог', home: 'Ипотека', biz: 'Для бизнеса' }, TYPE = { complaint: 'Жалоба', idea: 'Предложение', thanks: 'Благодарность' }, ST = { new: 'Новая', work: 'В работе', done: 'Готово' };
+const F = { all: ['Все', () => 1], new: ['Новые', x => x.status === 'new'], apply: ['Кредиты', x => x.kind === 'apply'], feedback: ['Обращения', x => x.kind === 'feedback'], done: ['Готово', x => x.status === 'done'] };
+let items = [], flt = 'all';
+const call = async (u, o = {}) => { const r = await fetch('/api/' + u, { ...o, headers: o.body ? { 'content-type': 'application/json' } : {} }); if (r.status === 401 && u !== 'login') { show(false); throw 0; } return r; };
+const show = ok => { $('login').hidden = ok; $('app').hidden = !ok; if (!ok) $('pw').focus(); };
+const when = s => new Date(s).toLocaleString('ru-RU', { timeZone: 'Asia/Bishkek', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const act = async (u, o) => { $('ae').textContent = ''; try { const r = await call(u, o); if (!r.ok) throw 1; await load(); } catch (e) { if (e !== 0) $('ae').textContent = 'Не получилось сохранить. Обновите страницу и попробуйте ещё раз.'; } };
+function draw() {
+  $('flt').replaceChildren(...Object.entries(F).map(([k, [n, f]]) => { const b = el('button', '', `${n}: ${items.filter(f).length}`); b.setAttribute('aria-pressed', k === flt); b.onclick = () => { flt = k; draw(); }; return b; }));
+  const a = items.filter(F[flt][1]); $('none').hidden = a.length > 0; $('none').textContent = items.length ? 'В этом разделе пусто.' : 'Пока ничего нет. Отправьте заявку на сайте, и она появится здесь.';
+  $('list').replaceChildren(...a.map(x => {
+    const li = el('li'), L = el('div'), R = el('div', 'act'), h = el('div', 'row'); h.append(el('h2', '', `№ ${x.id}. ${x.kind === 'apply' ? 'Кредит: ' + LOAN[x.loan] : TYPE[x.type]}`), el('span', 'st ' + x.status, ST[x.status])); L.append(h, el('p', 'meta', when(x.at)));
+    const d = el('dl'), add = (k, v) => { const w = el('div'); w.append(el('dt', '', k), el('dd', '', v)); d.append(w); };
+    add('Имя', x.name); add('Контакт', x.contact); if (x.kind === 'apply') { add('Сумма и срок', `${x.sum.toLocaleString('ru-RU')} сом, ${x.term} мес.`); add('Дата рождения', x.born.split('-').reverse().join('.')); add('Регион', x.region); } add('Язык', { ru: 'русский', ky: 'кыргызский', en: 'английский' }[x.lang]); L.append(d); if (x.message) L.append(el('p', 'msg', x.message));
+    const s = el('select'); s.setAttribute('aria-label', `Статус записи ${x.id}`); for (const k in ST) { const o = el('option', '', ST[k]); o.value = k; o.selected = k === x.status; s.append(o); } s.onchange = () => act('items/' + x.id, { method: 'PATCH', body: JSON.stringify({ status: s.value }) });
+    const del = el('button', 'del', 'Удалить'); del.onclick = () => { if (del.dataset.sure) return act('items/' + x.id, { method: 'DELETE' }); del.dataset.sure = 1; del.textContent = 'Точно удалить?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Удалить'; }, 4000); };
+    R.append(s, del); li.append(L, R); return li;
+  }));
+}
+async function load() { const r = await call('items'); items = await r.json(); show(true); draw(); }
+$('login').onsubmit = async e => { e.preventDefault(); $('le').textContent = ''; try { const r = await call('login', { method: 'POST', body: JSON.stringify({ password: $('pw').value }) }); $('pw').value = ''; if (r.ok) return load(); $('le').textContent = r.status === 429 ? 'Слишком много попыток. Подождите 10 минут.' : 'Пароль не подходит.'; } catch { $('le').textContent = 'Нет связи с сервером.'; } };
+$('re').onclick = () => load().catch(() => {}); $('out').onclick = async () => { await call('logout', { method: 'POST' }).catch(() => {}); items = []; draw(); show(false); };
+load().catch(() => {});
+}
+</script>
+</body>
+</html>
