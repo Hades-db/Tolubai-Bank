@@ -100,7 +100,7 @@ function refresh(k) {
     e.dispatchEvent(new CustomEvent('tb:sync'));
   });
   $$(`[data-chart^="${k}."]`).forEach(e => TB.draw?.(e));
-  (hooks[k] || []).forEach(f => f(r, m.s));
+  (hooks[k] || []).forEach(f => f(r, m.s)); TB.fit?.();
 }
 function bind() {
   document.addEventListener('input', e => { const id = e.target.dataset?.in; if (!id) return; const x = field(id); if (e.target.type === 'range') set(id, x.opt ? x.opt[e.target.value][0] : fromPos(+e.target.value, x.min, x.max)); else if (e.target.tagName !== 'SELECT') set(id, e.target.value, true); });
