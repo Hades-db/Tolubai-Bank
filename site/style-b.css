@@ -34,3 +34,4 @@
 @media(max-width:900px){.tb:not(.vis) .hero,.tb:not(.vis) .tiles{grid-template-columns:minmax(0,1fr)}.tb:not(.vis) .tiles .tile{min-height:0}.tb:not(.vis) .heroB .panel{grid-template-columns:minmax(0,1fr)}.heroB .panel>.res{grid-column:auto;grid-template-columns:1fr 1fr}.heroB .panel>.btn{width:100%}.tb:not(.vis) .safe{border-radius:26px}}
 .tb:not(.vis) .term path:first-child{fill:#e2e6ec}
 @media(max-width:520px){.tb:not(.vis) .panel .seg,.tb:not(.vis) .mapband .seg{border-radius:26px}}
+.tb:not(.vis) .art-n h1{font-size:clamp(30px,4.6vw,60px);overflow-wrap:break-word;line-height:1.05}
