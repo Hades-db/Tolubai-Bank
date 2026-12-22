@@ -4,7 +4,6 @@ const DATA = {
   phones: ['+996 312 902 902', '+996 312 392 392'],
   bank: 'https://ib.tolubaybank.kg/Account/Login',
   appStore: 'https://apps.apple.com/kg/app/id1625240965',
-  old: 'https://www.tolubaybank.kg/index.php?option=com_content&view=article&lang=ru&id=',
 
   // Вклад «Живите богато»: [ставка, эффективная ставка] по срокам; null = срока нет
   terms: [3, 6, 9, 12, 15, 18, 24, 36, 48, 60, 72],
