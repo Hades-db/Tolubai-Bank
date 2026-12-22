@@ -9,6 +9,6 @@ def data(m):
 inline = lambda s: re.sub(r'assets/[\w-]+\.(?:png|svg|woff2)', data, s)
 h = inline((d / 'index.html').read_text('utf-8'))
 h = h.replace('<link rel="stylesheet" href="styles.css">', '<style>' + inline((d / 'styles.css').read_text('utf-8')) + '</style>')
-for f in ('data.js', 'app.js'):
+for f in ('data.js', 'en.js', 'app.js'):
     h = h.replace(f'<script src="{f}"></script>', '<script>' + inline((d / f).read_text('utf-8')) + '</script>')
 (d / 'preview.html').write_text(h, 'utf-8')
