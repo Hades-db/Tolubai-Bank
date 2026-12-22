@@ -1,14 +1,14 @@
-"""Собирает сайт в один файл preview.html, который открывается без сервера: python3 site/build.py"""
+"""Собирает сайт и страницу показа в отдельные файлы, которые открываются без сервера: python3 site/build.py"""
 import base64, re
 from pathlib import Path
 d = Path(__file__).parent
-mime = {'.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'}
+mime = {'.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2'}
 def data(m):
     p = d / m.group(0)
     return f'data:{mime[p.suffix]};base64,{base64.b64encode(p.read_bytes()).decode()}'
-inline = lambda s: re.sub(r'assets/[\w-]+\.(?:png|svg|woff2)', data, s)
-h = inline((d / 'index.html').read_text('utf-8'))
-h = h.replace('<link rel="stylesheet" href="styles.css">', '<style>' + inline((d / 'styles.css').read_text('utf-8')) + '</style>')
-for f in ('data.js', 'en.js', 'app.js'):
-    h = h.replace(f'<script src="{f}"></script>', '<script>' + inline((d / f).read_text('utf-8')) + '</script>')
-(d / 'preview.html').write_text(h, 'utf-8')
+inline = lambda s: re.sub(r'assets/[\w-]+\.(?:png|svg|jpg|woff2)', data, s)
+for page, out in (('index.html', 'preview.html'), ('pokaz.html', 'pokaz-preview.html')):
+    h = inline((d / page).read_text('utf-8'))
+    h = re.sub(r'<link rel="stylesheet" href="([\w-]+\.css)">', lambda m: '<style>' + inline((d / m.group(1)).read_text('utf-8')) + '</style>', h)
+    h = re.sub(r'<script src="([\w-]+\.js)"></script>', lambda m: '<script>' + inline((d / m.group(1)).read_text('utf-8')) + '</script>', h)
+    (d / out).write_text(h, 'utf-8')

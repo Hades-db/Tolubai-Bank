@@ -1,0 +1,14 @@
+.ph{background:linear-gradient(#134689,#2f6fba 55%,#6aa3dc);color:#fff;padding-bottom:clamp(180px,24vw,340px);position:relative;isolation:isolate;overflow:hidden}
+.ph::after{content:"";position:absolute;z-index:-1;inset:auto 0 -2px;height:clamp(200px,32vw,480px);background:url(assets/scene.svg) center bottom/cover no-repeat}
+.ph h1{max-width:15em}.ph .lead{margin-top:20px}
+.cmp{position:relative;aspect-ratio:1440/900;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -30px #06204a99;border:1px solid var(--line);--x:50%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;display:block}.cmp img+img{clip-path:inset(0 0 0 var(--x))}
+.cmp::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:4px;margin-left:-2px;background:var(--red)}
+.cmpl{display:flex;justify-content:space-between;font-weight:650;margin:0 0 10px}.rg{margin-top:12px}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:36px;align-items:start}.phones figure{max-width:330px;width:100%;margin:auto}.phones img{width:100%;display:block;border-radius:26px;border:8px solid #071a36}.phones figcaption{margin-top:12px;font-weight:600}
+.finds>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 56px;padding:26px 0;border-top:1px solid #0c326626}.finds h3{font-size:23px}
+.bars{display:grid;gap:14px}.bars li{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px;font-weight:600}.bars i{display:block;height:44px;border-radius:8px;background:#9fbfe0;color:var(--ink);font-style:normal;padding:0 14px;line-height:44px;white-space:nowrap}.bars .us i{background:var(--blue);color:#fff}
+.tab td,.tab th{padding:14px 10px;text-align:left;font-size:17px;vertical-align:top}.tab th{font-weight:650;color:var(--ink)}.tab td:nth-child(2){background:var(--sky)}.tab th:nth-child(2){background:var(--sky)}
+.wrap{overflow-x:auto}.wrap table{min-width:640px}
+@media(max-width:700px){.finds>li{grid-template-columns:1fr}.bars li{grid-template-columns:86px 1fr}}
+@media print{.cmp,.phones figure,.finds>li{break-inside:avoid}}
