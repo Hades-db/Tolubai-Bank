@@ -6,17 +6,17 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const dir = dirname(fileURLToPath(import.meta.url)), has = f => process.argv.includes(f);
-// Основной стиль белый, папка dist. --style-a: запасной стиль с горами, папка dist-a. --forms: формы отправляют данные в server.mjs
-const styleB = !has('--style-a'), forms = has('--forms'), name = styleB ? 'dist' : 'dist-a', out = join(dir, name);
+// Основной стиль белый, папка dist. --style-a: запасной стиль с горами, папка dist-a. --brand: новый бренд «Толу», папка dist-brand. --forms: формы отправляют данные в server.mjs
+const brand = has('--brand'), styleB = !has('--style-a'), forms = has('--forms'), name = brand ? 'dist-brand' : styleB ? 'dist' : 'dist-a', out = join(dir, name);
 const at = process.argv.indexOf('--release'), base = at > 0 ? new URL(process.argv[at + 1]).href.replace(/\/$/, '') : null;
 const LANGS = ['ru', 'ky', 'en'], scripts = ['data.js', 'content.js', 'en.js', 'app.js'];
-const missing = new Set(), ctx = vm.createContext({ THEME: styleB ? 'b' : undefined, STATIC: { api: forms ? 'api/' : undefined }, URLSearchParams, console: { warn: (_, s) => missing.add(s) } });
+const missing = new Set(), ctx = vm.createContext({ THEME: brand ? 'c' : styleB ? 'b' : undefined, STATIC: { api: forms ? 'api/' : undefined }, URLSearchParams, console: { warn: (_, s) => missing.add(s) } });
 vm.runInContext(scripts.map(f => read(join(dir, f), 'utf8')).join('\n'), ctx);
 const R = ctx.RENDER, esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-cpSync(join(dir, 'assets'), join(out, 'assets'), { recursive: true, filter: f => !/(old|new)-\w+\.jpg$/.test(f) });
-for (const f of ['styles.css', 'style-b.css', ...scripts]) cpSync(join(dir, f), join(out, f));
+cpSync(join(dir, 'assets'), join(out, 'assets'), { recursive: true, filter: f => !/(old|new|start)-\w+\.jpg$/.test(f) });
+for (const f of ['styles.css', 'style-b.css', 'brand.css', ...scripts]) cpSync(join(dir, f), join(out, f));
 
 const write = (p, s) => { mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); };
 const robots = base ? '' : '<meta name="robots" content="noindex, nofollow">\n';
@@ -27,7 +27,7 @@ for (const lang of LANGS) for (const key of R.keys) {
   const faq = base && p.faq ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }).replace(/</g, '\\u003c')}</script>\n` : '';
   urls.push(`${lang}/${path}`);
   write(`${lang}/${path}index.html`, `<!DOCTYPE html>
-<html lang="${lang}"${styleB ? ' class="tb"' : ''}>
+<html lang="${lang}"${brand ? ' class="tb tc"' : styleB ? ' class="tb"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,9 +35,9 @@ for (const lang of LANGS) for (const key of R.keys) {
 <meta name="description" content="${esc(p.desc)}">
 ${robots}${base ? `<link rel="canonical" href="${base}/${lang}/${path}">\n` : ''}${alternates(path)}<meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
-<link rel="icon" href="${up}assets/emblem.png">
+<link rel="icon" href="${up}assets/${brand ? 'tolu-icon.svg' : 'emblem.png'}">
 <link rel="stylesheet" href="${up}styles.css">
-${styleB ? `<link rel="stylesheet" href="${up}style-b.css">\n` : ''}${faq}</head>
+${styleB ? `<link rel="stylesheet" href="${up}style-b.css">\n` : ''}${brand ? `<link rel="stylesheet" href="${up}brand.css">\n` : ''}${faq}</head>
 <body>
 <a class="skip" href="#main" id="skip">${p.skip}</a>
 <p class="concept" id="concept">${p.concept}</p>
@@ -45,7 +45,7 @@ ${styleB ? `<link rel="stylesheet" href="${up}style-b.css">\n` : ''}${faq}</head
 <main id="main" tabindex="-1">${p.main}</main>
 <footer id="footer">${p.footer}</footer>
 <dialog id="search"></dialog>
-<script>${styleB ? "var THEME = 'b'; " : ''}var STATIC = ${JSON.stringify({ key, lang, up, ...(forms && { api: 'api/' }) })};</script>
+<script>${styleB ? `var THEME = '${brand ? 'c' : 'b'}'; ` : ''}var STATIC = ${JSON.stringify({ key, lang, up, ...(forms && { api: 'api/' }) })};</script>
 ${scripts.map(f => `<script src="${up}${f}"></script>`).join('\n')}
 </body>
 </html>
