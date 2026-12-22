@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Учёт техники</title>
+<meta name="claude:search" content="Прототип программы учёта оборудования для сектора технической поддержки (IT asset tracker, helpdesk). Карточки техники с QR-наклейками и ответственными, заявки, ремонт и списание, склад расходников, инвентаризация, акты и отчёты. Синяя боковая панель и поле из квадратов, где каждый квадрат одно устройство. Данные вымышленные.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><a href="#obzor"><b>Учёт техники</b><span id="sector"></span></a></div>
+    <nav id="nav" aria-label="Разделы"></nav>
+    <div class="who">
+      <label for="me">Вы вошли как</label>
+      <select id="me"></select>
+      <p>Прототип, данные вымышленные. Изменения хранятся только в этом браузере.</p>
+    </div>
+  </header>
+  <div class="page">
+    <div class="top">
+      <form id="find" role="search">
+        <input id="q" type="search" autocomplete="off" placeholder="Номер с наклейки, сотрудник, модель" aria-label="Поиск по всей базе">
+        <div id="hits" hidden></div>
+      </form>
+      <div id="quick"></div>
+      <claude-comment></claude-comment><claude-share></claude-share>
+    </div>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="dlg"><form id="dform" novalidate></form></dialog>
+<dialog id="doc"><div class="bar" id="docbar"></div><div class="paper" id="paper"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="tip" hidden></div>
+<script src="qr.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
