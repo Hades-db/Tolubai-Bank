@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const dir = dirname(fileURLToPath(import.meta.url)), has = f => process.argv.includes(f);
-// --style-b: второй вариант оформления, папка dist-b. --forms: формы отправляют данные в server.mjs
-const styleB = has('--style-b'), forms = has('--forms'), name = styleB ? 'dist-b' : 'dist', out = join(dir, name);
+// Основной стиль белый, папка dist. --style-a: запасной стиль с горами, папка dist-a. --forms: формы отправляют данные в server.mjs
+const styleB = !has('--style-a'), forms = has('--forms'), name = styleB ? 'dist' : 'dist-a', out = join(dir, name);
 const at = process.argv.indexOf('--release'), base = at > 0 ? new URL(process.argv[at + 1]).href.replace(/\/$/, '') : null;
 const LANGS = ['ru', 'ky', 'en'], scripts = ['data.js', 'content.js', 'en.js', 'app.js'];
 const missing = new Set(), ctx = vm.createContext({ THEME: styleB ? 'b' : undefined, STATIC: { api: forms ? 'api/' : undefined }, URLSearchParams, console: { warn: (_, s) => missing.add(s) } });

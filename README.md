@@ -3,7 +3,8 @@
 Концепт нового сайта Толубай Банка (кыргызский, русский, английский). Это не официальный сайт банка.
 
 - `site/preview.html`: весь сайт одним файлом, открывается в браузере без сервера
-- `site/preview-b.html`: тот же сайт во втором стиле, белый с крупными цифрами (`site/style-b.css`)
+- `site/preview-a.html`: запасной стиль с горами
+- `site/style-b.css`: основной белый стиль поверх `site/styles.css`
 - `site/pokaz-preview.html`: страница для встречи с банком, «было и стало» (исходник `pokaz.html`, `pokaz.css`)
 - `site/data.js`: ставки, курсы, отделения с координатами, вопросы и ответы (с tolubaybank.kg на 22.12.2026)
 - `site/content.js`: новости, вакансии, отчёты и тарифы на трёх языках
@@ -32,7 +33,7 @@ node site/build.mjs --release https://www.tolubaybank.kg
 
 ## GitHub Pages
 
-Папка `docs` содержит готовый сайт: стартовую страницу, оба стиля и сравнение для банка. Адрес: https://hades-db.github.io/Tolubai-Bank/
+Папка `docs` содержит готовый сайт: стартовую страницу, концепт (`docs/b`), сравнение для банка (`docs/pokaz`) и запасной стиль с горами (`docs/a`). Адрес: https://hades-db.github.io/Tolubai-Bank/
 
 Pages смотрит в корень ветки `main`, файл `index.html` в корне сразу открывает `docs`. После правок обновите папку и отправьте коммит в `main`:
 
@@ -48,10 +49,10 @@ node site/pages.mjs
 node site/server.mjs
 ```
 
-Второй стиль:
+Запасной стиль с горами:
 
 ```bash
-node site/server.mjs --style-b
+node site/server.mjs --style-a
 ```
 
 Сайт откроется на `http://localhost:8080/`, список заявок на `http://localhost:8080/admin/`. Пароль печатается в консоли, свой можно задать переменной `ADMIN_PASSWORD`. Записи лежат в `site/inbox/inbox.json` и в git не попадают.

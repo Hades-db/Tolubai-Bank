@@ -12,7 +12,7 @@ const A = s => lang !== 'en' ? s : s.replace('ул. ', '').replace('Аптека
 const P = a => L(a[0], a[1], a[2]);
 // Две сборки одного сайта. preview.html: одна страница, адреса вида #vklady.
 // build.mjs: отдельный файл на раздел и язык, он задаёт STATIC = { key, lang, up } и адреса /ru/vklady/
-// THEME 'b': второй вариант оформления, стили в style-b.css
+// THEME 'b': основной белый стиль из style-b.css, без него запасной с горами
 const B = globalThis.THEME === 'b';
 const site = globalThis.STATIC, SSR = typeof document === 'undefined';
 const path = k => k === 'home' ? '' : k.startsWith('novost-') ? `novosti/${k.slice(7)}/` : k + '/';

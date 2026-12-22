@@ -1,6 +1,6 @@
 // Тестовый сервер: сайт с работающими формами и список заявок для сотрудника.
-//   node site/server.mjs            первый стиль
-//   node site/server.mjs --style-b  второй стиль
+//   node site/server.mjs            белый стиль
+//   node site/server.mjs --style-a  стиль с горами
 // Сайт: http://localhost:8080/   Список: http://localhost:8080/admin/
 // Пароль задаёт ADMIN_PASSWORD, иначе он создаётся при запуске и печатается в консоль.
 // Это демонстрация. Для настоящих клиентов банку нужны HTTPS, своя авторизация, журнал доступа и шифрование.
@@ -11,9 +11,9 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { dirname, join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dir = dirname(fileURLToPath(import.meta.url)), styleB = process.argv.includes('--style-b');
-execFileSync(process.execPath, [join(dir, 'build.mjs'), '--forms', ...(styleB ? ['--style-b'] : [])], { stdio: 'inherit' });
-const root = join(dir, styleB ? 'dist-b' : 'dist'), box = process.env.INBOX_DIR || join(dir, 'inbox'), file = join(box, 'inbox.json');
+const dir = dirname(fileURLToPath(import.meta.url)), styleA = process.argv.includes('--style-a');
+execFileSync(process.execPath, [join(dir, 'build.mjs'), '--forms', ...(styleA ? ['--style-a'] : [])], { stdio: 'inherit' });
+const root = join(dir, styleA ? 'dist-a' : 'dist'), box = process.env.INBOX_DIR || join(dir, 'inbox'), file = join(box, 'inbox.json');
 const port = Number(process.env.PORT ?? 8080), host = process.env.HOST || '127.0.0.1';
 const password = process.env.ADMIN_PASSWORD || randomBytes(9).toString('base64url'), salt = randomBytes(16), hash = scryptSync(password, salt, 32);
 
