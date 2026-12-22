@@ -1,5 +1,5 @@
 // Готовит папку docs для GitHub Pages: node site/pages.mjs
-// b: основной белый стиль, a: запасной с горами, pokaz: сравнение для банка
+// 1…5: пять вариантов (исходники в site/five), b: прежний белый стиль, a: запасной с горами, pokaz: сравнение для банка
 import { execFileSync } from 'node:child_process';
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,4 +19,5 @@ writeFileSync(join(docs, 'pokaz', 'index.html'), readFileSync(join(dir, 'pokaz.h
 writeFileSync(join(docs, '.nojekyll'), '');
 // Страница 404 открывается по любому адресу, поэтому сама находит корень сайта: /имя-репозитория/
 writeFileSync(join(docs, '404.html'), `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Страница не найдена</title><style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;background:#1b5cab;color:#fff;font:18px/1.5 system-ui,sans-serif}h1{font-size:34px;line-height:1.15;margin:0}a{color:#fff}</style></head><body><h1>Такой страницы нет</h1><a id="h" href="/">К началу</a><script>if(/\\.github\\.io$/.test(location.hostname))document.getElementById('h').href='/'+location.pathname.split('/')[1]+'/'</script></body></html>`);
+execFileSync(process.execPath, [join(dir, 'five', 'build.mjs')], { stdio: 'inherit' });
 console.log('Готово: папка docs');
