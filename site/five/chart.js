@@ -36,6 +36,16 @@ const KIND = {
     s += `<path class="aim" d="M${m.l} ${Y(s0.aim)}H${w - m.r}"/><path class="fill" d="${line}L${pts.at(-1)[0]} ${h - m.b}L${pts[0][0]} ${h - m.b}Z"/><path class="ln" d="${line}"/>`;
     [.25, .5, .75, 1].forEach(q => { const i = Q.findIndex(x => x[1] >= s0.aim * q - 1); if (i > 0) s += `<circle class="dot" cx="${pts[i][0]}" cy="${pts[i][1]}" r="5"/>`; });
     return { s, pts, tip: i => [money(Q[i][1]), `${mon(Q[i][0])}, ${L('из них проценты', 'анын ичинен пайыз', 'of which interest')} ${money(Q[i][2])}`] };
+  },
+  // То же, но видно, что положили вы, а что добавил банк. Месяц TB.goalAt отмечен линией
+  'goal.split'(w, h) {
+    const r = res('goal'), s0 = M.goal.s, Q = r.path, top = Math.max(s0.aim, Q.at(-1)[1]) * 1.12, m = { l: 6, r: 62, t: 22, b: 26 }, X = q => m.l + q / s0.m * (w - m.l - m.r), Y = q => h - m.b - q / top * (h - m.t - m.b), f = q => q.toFixed(1), pts = Q.map(q => [X(q[0]), Y(q[1])]), own = Q.map(q => [X(q[0]), Y(q[1] - q[2])]), P = a => a.map(p => p.map(f).join(' ')).join('L'), b = f(h - m.b), k = Math.min(TB.goalAt ?? s0.m, s0.m);
+    let s = ticks(0, top, 3).map(q => `<path class="gr" d="M${m.l} ${f(Y(q))}H${w - m.r}"/><text class="ax" x="${w - m.r + 8}" y="${Y(q) + 5}">${short(q)}</text>`).join('');
+    for (let q = 0; q <= s0.m; q += 6) s += `<text class="ax" x="${X(q)}" y="${h - 6}" text-anchor="${q ? q === s0.m ? 'end' : 'middle' : 'start'}">${q}</text>`;
+    s += `<path class="s1" d="M${P(own)}L${f(X(s0.m))} ${b}L${m.l} ${b}Z"/><path class="s2" d="M${P(pts)}L${P([...own].reverse())}Z"/><path class="gap" d="M${P(own)}"/><path class="aim" d="M${m.l} ${f(Y(s0.aim))}H${w - m.r}"/>`;
+    if (k < s0.m) s += `<rect class="veil" x="${f(X(k))}" y="${m.t - 8}" width="${f(X(s0.m) - X(k) + 1)}" height="${f(h - m.b - m.t + 8)}"/>`;
+    s += `<path class="now" d="M${f(X(k))} ${m.t - 8}V${b}"/><circle class="dot" cx="${f(X(k))}" cy="${f(pts[k][1])}" r="6"/>`;
+    return { s, pts, legend: [['s1', L('Ваши взносы', 'Сиздин төлөмдөр', 'Your payments')], ['s2', L('Добавил банк', 'Банк кошкон', 'Added by the bank')]], tip: i => [money(Q[i][1]), `${mon(Q[i][0])}, ${L('из них проценты', 'анын ичинен пайыз', 'of which interest')} ${money(Q[i][2])}`] };
   }
 };
 function draw(el) {
