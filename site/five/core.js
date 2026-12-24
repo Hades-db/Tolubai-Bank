@@ -19,8 +19,8 @@ const A = s => SITE.lang !== 'en' ? s : s.replace('ул. ', '').replace('Апт�
 const loc = () => SITE.lang === 'en' ? 'en-US' : 'ru-RU', D = s => SITE.lang === 'en' ? String(s).replace(/(\d),(\d)/g, '$1.$2') : String(s);
 const n = (v, d = 0) => v.toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = v => v.toLocaleString(loc(), { maximumFractionDigits: 2 }) + '%';
-const cur = c => c === 'KGS' ? L('сом', 'сом', 'som') : { USD: '$', EUR: '€', RUB: '₽', KZT: '₸' }[c];
-const money = (v, c = 'KGS', d) => `${n(v, d ?? (['USD', 'EUR'].includes(c) ? 2 : 0))}\u00a0${cur(c)}`;
+const cur = c => c === 'KGS' ? L('сом', 'сом', 'som') : { USD: '$', EUR: '€', RUB: '₽', KZT: '₸', CNY: '¥' }[c];
+const money = (v, c = 'KGS', d) => `${n(v, d ?? (['USD', 'EUR', 'CNY'].includes(c) ? 2 : 0))}\u00a0${cur(c)}`;
 const plural = (m, a, b, c) => m % 10 === 1 && m % 100 !== 11 ? a : [2, 3, 4].includes(m % 10) && ![12, 13, 14].includes(m % 100) ? b : c;
 const mon = m => L(`${m} ${plural(m, 'месяц', 'месяца', 'месяцев')}`, `${m} ай`, `${m} month${m === 1 ? '' : 's'}`).replace(' ', '\u00a0');
 const span = m => m < 24 || m % 12 ? mon(m) : L(`${m / 12} ${plural(m / 12, 'год', 'года', 'лет')}`, `${m / 12} жыл`, `${m / 12} years`).replace(' ', '\u00a0');
@@ -41,9 +41,12 @@ const img = f => `${SITE.up}../v/img/${f}`;
 const bishkek = (t = Date.now()) => { const b = new Date(t + 6 * 36e5); return { d: b.getUTCDay(), t: b.getUTCHours() * 60 + b.getUTCMinutes(), y: b.getUTCFullYear(), m: b.getUTCMonth(), date: b.getUTCDate() }; };
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const hours = o => `${L('Пн–Пт', 'Дш–Жм')} ${hm(o.week[0])}–${hm(o.week[1])}${o.week[2] ? L(', обед ', ', тыныгуу ') + hm(o.week[2]) + '–' + hm(o.week[3]) : ''}. ${L('Сб', 'Иш')} ${hm(o.sat[0])}–${hm(o.sat[1])}`;
-function status(o) { // [открыто, текст]
-  if (SSR) return [0, hours(o)];
-  const b = bishkek(), h = b.d === 0 ? null : b.d === 6 ? o.sat : o.week;
+// В последний рабочий день месяца банк работает с клиентами до 12:30. Праздники не учтены
+const SHORT = 750, lastDay = b => { const e = new Date(Date.UTC(b.y, b.m + 1, 0)), d = e.getUTCDay(); return b.date === e.getUTCDate() - (d === 6 ? 1 : d === 0 ? 2 : 0); };
+const status = o => statusAt(o, SSR ? null : bishkek());
+function statusAt(o, b) { // [открыто, текст]
+  if (!b) return [0, hours(o)];
+  const h = b.d === 0 ? null : b.d === 6 ? o.sat : lastDay(b) ? [o.week[0], SHORT] : o.week;
   if (h && b.t < h[0]) return [0, L('Откроется в ', 'Ачылат: ') + hm(h[0])];
   if (h && b.t < h[1]) return h[2] && b.t >= h[2] && b.t < h[3] ? [0, L('Обед до ', 'Түшкү тыныгуу: ') + hm(h[3])] : [1, L('Открыто до ', 'Ачык: ') + hm(h[1])];
   const x = b.d === 6 ? [2, o.week] : b.d === 5 ? [1, o.sat] : [1, o.week];
@@ -129,7 +132,7 @@ const DEP = { live: DATA.deposits.find(d => d.id === 47), zlato: DATA.deposits.f
 const terms = (p, c) => { const d = PLAN[p][c]; return (d.terms || DATA.terms).map((m, i) => [m, d.rates[i]]).filter(x => x[1]); };
 // Простые проценты: взнос в конце месяца k работает оставшиеся m − k месяцев
 const income = (sum, add, r, m, stop) => { let w = sum * m; for (let k = 1; k <= m - stop; k++) w += add * (m - k); return w * r / 1200; };
-const CURS = () => ({ KGS: L('Сомы', 'Сом'), USD: L('Доллары', 'Доллар'), EUR: L('Евро', 'Евро'), RUB: L('Рубли', 'Рубль'), KZT: L('Тенге', 'Теңге', 'Tenge') });
+const CURS = () => ({ KGS: L('Сомы', 'Сом'), USD: L('Доллары', 'Доллар'), EUR: L('Евро', 'Евро'), RUB: L('Рубли', 'Рубль'), KZT: L('Тенге', 'Теңге', 'Tenge'), CNY: L('Юани', 'Юань', 'Yuan') });
 def('dep', { plan: 'live', cur: 'KGS', sum: 200000, add: 0, m: 72 }, {
   fields: { plan: { opt: () => ['live', 'zlato', 'kids'].map(k => [k, P(DEP[k].name)]) }, cur: { opt: s => Object.keys(PLAN[s.plan]).map(c => [c, CURS()[c]]) }, sum: { min: s => PLAN[s.plan][s.cur].min, max: s => PLAN[s.plan][s.cur].max }, add: { min: () => 0, max: s => PLAN[s.plan][s.cur].top?.[0] ?? 0 }, m: { opt: s => terms(s.plan, s.cur).map(x => [x[0], span(x[0])]) } },
   fix(s, f) { if (!PLAN[s.plan][s.cur]) { s.cur = 'KGS'; f = 'cur'; } const d = PLAN[s.plan][s.cur], t = terms(s.plan, s.cur).map(x => x[0]); if (f === 'cur' || f === 'plan') { s.sum = d.start; s.add = d.add || 0; } if (!t.includes(s.m)) s.m = t.reduce((a, b) => Math.abs(b - s.m) < Math.abs(a - s.m) ? b : a); },
@@ -141,7 +144,7 @@ def('dep', { plan: 'live', cur: 'KGS', sum: 200000, add: 0, m: 72 }, {
     compare(r, s) { const V = r => [[6, 8], [9, 10], [12, 11], [15, 11.5], [18, 11.75], [24, 12]].map(x => [x[0], [x[1]]]), ALL = [['live', terms('live', 'KGS')], ['zlato', terms('zlato', 'KGS')], ['kids', terms('kids', 'KGS')], ['vov', V()], ['moe', [[3, [3]]]]];
       if (s.cur !== 'KGS') return `<li class="none">${L('Сравнение считается в сомах. Выберите сомы.', 'Салыштыруу сом менен эсептелет. Сомду тандаңыз.', 'The comparison works in som. Choose som.')}</li>`;
       // У вклада может не быть нужного срока: тогда берём ближайший и показываем бледнее
-      const R = ALL.map(([k, l]) => { const q = l.reduce((a, b) => Math.abs(b[0] - s.m) < Math.abs(a[0] - s.m) ? b : a); return { k, m: q[0], rate: q[1][0], inc: s.sum * q[1][0] / 100 * q[0] / 12 }; }).sort((a, b) => (b.m === s.m) - (a.m === s.m) || b.inc - a.inc), top = Math.max(...R.map(x => x.inc)) || 1;
+      const R = ALL.map(([k, l]) => { const q = l.reduce((a, b) => Math.abs(b[0] - s.m) < Math.abs(a[0] - s.m) ? b : a); return { k, m: q[0], rate: q[1][0], inc: k === 'moe' ? s.sum * ((1 + q[1][0] / 1200) ** q[0] - 1) : s.sum * q[1][0] / 100 * q[0] / 12 }; }).sort((a, b) => (b.m === s.m) - (a.m === s.m) || b.inc - a.inc), top = Math.max(...R.map(x => x.inc)) || 1;
       return R.map(x => `<li${x.m === s.m ? '' : ' class="off"'}><span class="cn">${P(DEP[x.k].name)}${x.m === s.m ? '' : `<small>${x.m > s.m ? L('от', 'эң азы', 'from') : L('не дольше', 'эң көбү', 'up to')} ${span(x.m)}</small>`}</span><span class="cb"><i style="width:${(x.inc / top * 100).toFixed(1)}%"></i></span><b>${money(x.inc)}</b><span class="cr">${pct(x.rate)}</span></li>`).join(''); } }
 });
 
@@ -199,11 +202,11 @@ def('visit', { what: 'vklad' }, { fields: { what: { opt: () => VISIT.map(v => [v
 function readQuery() {
   const q = new URLSearchParams(location.search), g = k => q.get(k), num = k => /^\d{1,10}$/.test(g(k) || '') ? +g(k) : null, take = (id, v) => { if (v === null || v === undefined) return; const { m, f, x, opt, min, max } = field(id); if (opt) { const o = opt.find(z => String(z[0]) === String(v)); if (o) { m.s[f] = o[0]; m.spec.fix?.(m.s, f); } } else m.s[f] = Math.min(Math.max(v, min ?? 0), max ?? 1e10); m.r = m.o = null; };
   if (g('p') || g('c') && SITE.key !== 'kursy') { take('dep.plan', g('p')); take('dep.cur', g('c')); take('dep.m', num('m')); take('dep.sum', num('s')); take('dep.add', num('a')); }
-  if (g('loan')) { take('loan.key', g('loan')); take('loan.term', num('term')); take('loan.sum', num('sum')); take('loan.extra', num('extra')); }
+  if (g('loan')) { take('loan.key', g('loan')); if (M.loan.spec.fields.how) { take('loan.cur', g('cur')); take('loan.how', g('how')); } take('loan.term', num('term')); take('loan.sum', num('sum')); take('loan.extra', num('extra')); }
   if (g('aim')) { take('goal.aim', num('aim')); take('goal.start', num('start')); take('goal.m', num('m')); }
   if (SITE.key === 'kursy') { take('fx.from', g('f')); take('fx.to', g('t')); take('fx.v', num('v')); take('fx.c', g('c')); }
   take('visit.what', g('what'));
 }
 
-Object.assign(TB, { SITE, SSR, $, $$, store, LANGS, L, P, A, D, n, pct, cur, money, mon, span, plural, esc, MONTHS, OF, DAYS, path, u, a, img, bishkek, hm, hours, status, pointStatus, M, def, res, val, field, on, set, out, show, inp, rng, seg, sel, html, chart, refresh, bind, DEP, PLAN, LOAN, terms, income, annuity, swap, digits, dec, CURS, VISIT, readQuery, reset() { for (const k in M) M[k].r = M[k].o = null; } });
+Object.assign(TB, { SITE, SSR, $, $$, store, LANGS, L, P, A, D, n, pct, cur, money, mon, span, plural, esc, MONTHS, OF, DAYS, path, u, a, img, bishkek, lastDay, hm, hours, status, statusAt, pointStatus, M, def, res, val, field, on, set, out, show, inp, rng, seg, sel, html, chart, refresh, bind, DEP, PLAN, LOAN, terms, income, annuity, swap, digits, dec, CURS, VISIT, readQuery, reset() { for (const k in M) M[k].r = M[k].o = null; } });
 })();
