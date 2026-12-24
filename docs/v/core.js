@@ -1,5 +1,5 @@
-// Общий мотор пяти вариантов: язык, адреса, модели расчётов и их связь со страницей.
-// Вариант (t1.js … t5.js) решает только, как это выглядит. Элементы страницы связаны с моделью атрибутами:
+// Общий мотор всех вариантов: язык, адреса, модели расчётов и их связь со страницей.
+// Вариант (t1.js … t13.js) решает только, как это выглядит. Элементы страницы связаны с моделью атрибутами:
 //   data-in="dep.sum"   поле ввода, ползунок или список      data-out="dep.inc"  текст результата
 //   data-seg="dep.cur"  ряд кнопок                          data-html="loan.rows"  таблица или список
 //   data-if="dep.top"   показать, если значение не пустое    data-chart="fx.year"  график из chart.js
@@ -32,7 +32,7 @@ const OF = () => L('января февраля марта апреля мая �
 const DAYS = () => L('воскресенье понедельник вторник среда четверг пятница суббота', 'жекшемби дүйшөмбү шейшемби шаршемби бейшемби жума ишемби', 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday').split(' ');
 
 /* Адреса: /вариант/язык/раздел/ */
-const path = k => k === 'home' ? '' : k.startsWith('novost-') ? `novosti/${k.slice(7)}/` : k + '/';
+const path = k => (k === 'home' ? '' : k.startsWith('novost-') ? `novosti/${k.slice(7)}/` : k + '/') + (SITE.file ? 'index.html' : ''); // SITE.file: сборка, которую открывают с диска
 const u = (k, q, h) => `${SITE.up}${SITE.lang}/${path(k)}${q ? '?' + new URLSearchParams(q) : ''}${h ? '#' + h : ''}`;
 const a = (k, q, h) => `href="${esc(u(k, q, h))}"`;
 const img = f => `${SITE.up}../v/img/${f}`;
@@ -168,7 +168,7 @@ def('fx', { kind: 'cash', from: 'USD', to: 'KGS', v: 100, c: 'EUR' }, {
   calc: s => ({ y: swap(s.v, s.from, s.to, s.kind), hist: DATA.year.filter(d => d[1 + CC.indexOf(s.c)]).map(d => [d[0], d[1 + CC.indexOf(s.c)][1]]) }),
   out(r, s) { const h = r.hist, a = h[0][1], b = h.at(-1)[1], ch = (b / a - 1) * 100, one = swap(1, s.from, s.to, s.kind); return { y: `${n(r.y, 2)}\u00a0${cur(s.to)}`, one: `1 ${s.from} = ${n(one, one < .1 ? 4 : 2)} ${s.to}`, now: n(b, 2), change: Math.abs(ch) < .05 ? L('За год не изменился', 'Бир жылда өзгөргөн жок', 'Unchanged over the year') : `${L('За год', 'Бир жылда', 'Over the year')} ${ch > 0 ? '+' : '−'}${n(Math.abs(ch), 1)}%`, max: n(Math.max(...h.map(x => x[1])), 2), min: n(Math.min(...h.map(x => x[1])), 2), cname: CURS()[s.c] }; },
   query: s => ({ f: s.from, t: s.to, v: s.v, c: s.c }),
-  html: { table: (r, s) => Object.entries(DATA.fx[s.kind]).map(([c, v]) => `<tr><th scope="row">${c}</th><td>${n(v[0], 2)}</td><td>${n(v[1], 2)}</td><td>${n(v[2], 4)}</td></tr>`).join(''), hist: r => [...r.hist].reverse().map(x => `<tr><td>${x[0].split('-').reverse().join('.')}</td><td>${n(x[1], 2)}</td></tr>`).join('') }
+  html: { table: (r, s) => Object.entries(DATA.fx[s.kind]).map(([c, v]) => `<tr><th scope="row">${TB.curIc?.(c) ?? ''}${c}</th><td>${n(v[0], 2)}</td><td>${n(v[1], 2)}</td><td>${n(v[2], 4)}</td></tr>`).join(''), hist: r => [...r.hist].reverse().map(x => `<tr><td>${x[0].split('-').reverse().join('.')}</td><td>${n(x[1], 2)}</td></tr>`).join('') }
 });
 
 /* Перевод «Золотая Корона» */
