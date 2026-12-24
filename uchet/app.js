@@ -1,10 +1,13 @@
 /* Учёт техники: кликабельный прототип. Разделы в V, окна с формами в DLG, действия кнопок в ACT, документы в DOC. */
 {
+// Заявки сотрудников пока выключены: программа только для сектора. true вернёт раздел, форму, отчёты и сроки
+const WITH_TICKETS = false;
+
 const $ = s => document.querySelector(s), KEY = 'uchet-1', UIKEY = 'uchet-ui';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let S = read(KEY); if (!S || S.v !== 1) S = seed();
+let S = read(KEY); if (S?.v === 1) S = fillPlace(S); if (!S || S.v !== 2) S = seed();
 let U = { me: 1, f: {}, sel: [], n: 40, ...read(UIKEY) }; U.n = 40; U.sel = []; if (!S.users.some(u => u.id === U.me)) U.me = 1;
 let openArgs = null, downloads = null;
 const framed = window !== top;
@@ -30,7 +33,7 @@ const me = () => us(U.me), can = r => me().role === 'admin' || r === 'edit' && m
 const ROLE = { admin: 'Администратор', spec: 'Специалист', view: 'Руководитель, просмотр' };
 const ST = { use: 'В работе', stock: 'На складе', fix: 'В ремонте', off: 'Списано' };
 const TS = { new: 'Новая', work: 'В работе', wait: 'Ждём', done: 'Закрыта' }, PR = { 1: 'Обычная', 2: 'Срочная', 3: 'Критичная' };
-const live = () => S.items.filter(i => i.st !== 'off'), openT = () => S.tickets.filter(t => t.st !== 'done'), openR = () => S.repairs.filter(r => !r.done);
+const live = () => S.items.filter(i => i.st !== 'off'), tix = f => WITH_TICKETS ? S.tickets.filter(f) : [], openT = () => tix(t => t.st !== 'done'), openR = () => S.repairs.filter(r => !r.done);
 const lateR = r => r.eta < new Date().setHours(0, 0, 0, 0);
 const has = (...v) => { const q = (U.f.q || '').toLowerCase().trim(); return !q || q.split(/\s+/).every(w => v.join(' ').toLowerCase().includes(w)); };
 
@@ -46,6 +49,19 @@ const IC = {
 };
 const ic = t => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[t] || '<rect x="4" y="4" width="16" height="16" rx="2"/>'}</svg>`;
 const stat = s => `<span class="st"><i class="sq ${s}"></i>${ST[s]}</span>`;
+// Что подключается к сети. У добавленных вручную видов техники поля тоже есть
+const inNet = type => !['monitor', 'ups', 'counter'].includes(type), hostName = type => ['mfu', 'phone', 'net'].includes(type) ? 'Имя в сети' : 'Имя компьютера';
+const net = i => inNet(i.type) ? [i.host, i.ip].filter(Boolean).map(esc).join('<br>') : '';
+const room = r => r ? (/^\d/.test(r) ? 'каб. ' + r : r) : '';
+const where = i => `${esc(br(i.br).name)}${i.room ? `<br><span class="small mute">${esc(room(i.room))}</span>` : ''}`;
+const badIp = s => s && !(/^\d{1,3}(\.\d{1,3}){3}$/.test(s) && s.split('.').every(n => +n < 256));
+// Адрес и имя не должны повторяться у двух устройств
+function checkNet(ip, host, id) {
+  if (badIp(ip)) throw `Адрес ${ip} записан неверно. Пример: 192.168.1.25`;
+  const a = ip && live().find(i => i.id !== id && i.ip === ip), h = host && live().find(i => i.id !== id && (i.host || '').toLowerCase() === host.toLowerCase());
+  if (a) throw `Адрес ${ip} уже занят: ${a.id}, ${ty(a.type).name} ${a.model}`;
+  if (h) throw `Имя ${host} уже занято: ${h.id}, ${ty(h.type).name} ${h.model}`;
+}
 const dev = i => `<div class="dev">${ic(i.type)}<div>${esc(i.model)}<small>${esc(ty(i.type).name)}</small></div></div>`;
 const devLine = i => i ? `${esc(ty(i.type).name)} ${esc(i.model)}` : '';
 const ilink = i => i ? `<a class="inv" href="#tehnika-${i.id}">${i.id}</a>` : '';
@@ -83,7 +99,8 @@ function toast(msg, extra = '', un) {
   t.innerHTML = `<span>${esc(msg)}</span>${extra}${un ? btn('undo', 'Отменить') : ''}`;
   t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 9000);
 }
-function release(i) { i.emp = null; i.st = 'stock'; i.br = 1; }
+function release(i) { i.emp = null; i.st = 'stock'; i.br = 1; i.room = ''; }
+function assign(i, e) { i.emp = e.id; i.br = e.br; i.room = e.room || ''; i.st = 'use'; }
 
 /* ---------- Что требует внимания ---------- */
 function todo() {
@@ -107,24 +124,24 @@ const V = {
   obzor() {
     const L = todo(), hot = L.filter(x => x[0] === 3).length, a = live(), ord = { fix: 0, use: 1, stock: 2 }, c = s => a.filter(i => i.st === s).length;
     const rest = U.all ? L : L.slice(0, 7);
-    return head(L.length ? `${cnt(L.length, 'дело ждёт', 'дела ждут', 'дел ждут')} сектор, ${hot ? cnt(hot, 'срочное', 'срочных', 'срочных') : 'срочных нет'}` : 'Всё под контролем', '', can('edit') ? btn('dlg', 'Новая заявка', 'ticket') + btn('dlg', 'Добавить технику', 'add:3', 'alt') : '')
-      + `<section class="wall"><div class="sechead"><h2>Вся техника банка: ${units(a.length)}</h2><div class="legend">${['use', 'stock', 'fix'].map(s => `<span class="st"><i class="sq ${s}"></i>${ST[s]}: ${c(s)}</span>`).join('')}</div></div>`
-      + S.branches.map(b => { const l = a.filter(i => i.br === b.id).sort((x, y) => ord[x.st] - ord[y.st] || x.type.localeCompare(y.type)); return `<div class="wrow"><a href="#tehnika" data-a="branch" data-id="${b.id}">${esc(b.name)}</a><div class="cells">${l.map(i => `<a tabindex="-1" class="${i.st}" href="#tehnika-${i.id}" data-t="${esc(`${i.id}, ${ty(i.type).name.toLowerCase()}\n${i.model}\n${i.emp ? em(i.emp).name : ST[i.st]}${i.st === 'fix' ? ' (в ремонте)' : ''}`)}" aria-label="${i.id}"></a>`).join('')}</div><b>${l.length}</b></div>`; }).join('')
+    return head(L.length ? `${cnt(L.length, 'дело ждёт', 'дела ждут', 'дел ждут')} сектор, ${hot ? cnt(hot, 'срочное', 'срочных', 'срочных') : 'срочных нет'}` : 'Всё под контролем', '', can('edit') ? (WITH_TICKETS ? btn('dlg', 'Новая заявка', 'ticket') : '') + btn('dlg', 'Добавить технику', 'add:3', WITH_TICKETS ? 'alt' : '') + (WITH_TICKETS ? '' : btn('dlg', 'Отдать в ремонт', 'fix', 'alt')) : '')
+      + `<section class="wall"><div class="sechead"><h2>Вся техника: ${units(a.length)}</h2><div class="legend">${['use', 'stock', 'fix'].map(s => `<span class="st"><i class="sq ${s}"></i>${ST[s]}: ${c(s)}</span>`).join('')}</div></div>`
+      + S.branches.map(b => { const l = a.filter(i => i.br === b.id).sort((x, y) => ord[x.st] - ord[y.st] || x.type.localeCompare(y.type)); return `<div class="wrow"><a href="#tehnika" data-a="branch" data-id="${b.id}">${esc(b.name)}</a><div class="cells">${l.map(i => `<a tabindex="-1" class="${i.st}" href="#tehnika-${i.id}" data-t="${esc(`${i.id}, ${ty(i.type).name.toLowerCase()}\n${i.model}\n${i.emp ? em(i.emp).name : ST[i.st]}${i.st === 'fix' ? ' (в ремонте)' : ''}${i.room ? '\n' + room(i.room) : ''}${i.ip ? '\n' + i.ip : ''}`)}" aria-label="${i.id}"></a>`).join('')}</div><b>${l.length}</b></div>`; }).join('')
       + `<p class="small mute">Один квадрат равен одному устройству. Нажмите, чтобы открыть карточку.</p></section>
-      <section><h2>Что сделать</h2>${L.length ? `<ul class="todo">${rest.map(([l, t, m, b]) => `<li class="l${l}"><i></i><div><b>${esc(t)}</b><small>${esc(m)}</small></div>${b}</li>`).join('')}</ul>${L.length > 7 ? `<div>${btn('all', U.all ? 'Свернуть' : `Показать ещё ${L.length - 7}`, '', 'link')}</div>` : ''}` : '<p class="empty">Просроченных заявок, долгих ремонтов и пустых полок нет.</p>'}</section>`;
+      <section><h2>Что сделать</h2>${L.length ? `<ul class="todo">${rest.map(([l, t, m, b]) => `<li class="l${l}"><i></i><div><b>${esc(t)}</b><small>${esc(m)}</small></div>${b}</li>`).join('')}</ul>${L.length > 7 ? `<div>${btn('all', U.all ? 'Свернуть' : `Показать ещё ${L.length - 7}`, '', 'link')}</div>` : ''}` : '<p class="empty">Долгих ремонтов, пустых полок и незаконченных проверок нет.</p>'}</section>`;
   },
 
   tehnika(id) {
     if (id) return card(it(id));
     const f = U.f, now = Date.now();
-    const list = S.items.filter(i => (f.st ? i.st === f.st : i.st !== 'off') && (!f.br || i.br === +f.br) && (!f.type || i.type === f.type) && (!f.only || (f.only === 'war' ? i.war > now && i.war < now + 30 * DAY : i.buy && new Date(i.buy).getFullYear() <= new Date().getFullYear() - 5)) && has(i.id, i.model, i.sn, i.acc, ty(i.type).name, i.emp ? em(i.emp).name : 'склад')).sort((a, b) => b.id - a.id);
+    const list = S.items.filter(i => (f.st ? i.st === f.st : i.st !== 'off') && (!f.br || i.br === +f.br) && (!f.type || i.type === f.type) && (!f.only || (f.only === 'war' ? i.war > now && i.war < now + 30 * DAY : i.buy && new Date(i.buy).getFullYear() <= new Date().getFullYear() - 5)) && has(i.id, i.model, i.sn, i.acc, i.host, i.ip, room(i.room), ty(i.type).name, i.emp ? em(i.emp).name : 'склад')).sort((a, b) => !a.emp - !b.emp || b.id - a.id);
     V.rows = list;
     const n = U.sel.length;
     return head('Техника', `${units(list.length)}${f.st || f.br || f.type || f.q || f.only ? ' по выбранным условиям' : ' на учёте'}`, (can('edit') ? btn('dlg', 'Добавить технику', 'add:3') : '') + (canSave() ? btn('csv', 'Скачать таблицу', '', 'alt') : ''))
-      + `<div class="filters">${flq('Номер, модель, сотрудник')}${flt('br', opts(pairs(S.branches), f.br, 'Все отделения'), 'Отделение')}${flt('type', opts(S.types.map(t => [t.id, t.many]), f.type, 'Все виды'), 'Вид')}${flt('st', opts(Object.entries(ST), f.st, 'Все, кроме списанных'), 'Состояние')}${f.only ? btn('nowar', f.only === 'war' ? 'Гарантия до 30 дней: убрать' : 'Пять лет и старше: убрать', '', 'alt') : ''}</div>`
+      + `<div class="filters">${flq('Номер, IP, имя, кабинет')}${flt('br', opts(pairs(S.branches), f.br, 'Все отделения'), 'Отделение')}${flt('type', opts(S.types.map(t => [t.id, t.many]), f.type, 'Все виды'), 'Вид')}${flt('st', opts(Object.entries(ST), f.st, 'Все, кроме списанных'), 'Состояние')}${f.only ? btn('nowar', f.only === 'war' ? 'Гарантия до 30 дней: убрать' : 'Пять лет и старше: убрать', '', 'alt') : ''}</div>`
       + (n ? `<div class="note"><b>Выбрано: ${units(n)}</b><div class="acts">${btn('labels', 'Наклейки', '', 'sm')}${can('edit') ? btn('dlg', 'Выдать или передать', 'issue:' + U.sel.join('+'), 'sm alt') : ''}${btn('unsel', 'Снять выбор', '', 'sm alt')}</div></div>` : '')
-      + (list.length ? `<table class="stack" id="list"><thead><tr><th><input type="checkbox" data-c="all" aria-label="Выбрать все"${n && n === list.length ? ' checked' : ''}></th><th>Номер</th><th>Устройство</th><th>Где</th><th>За кем</th><th>Состояние</th></tr></thead><tbody>`
-        + list.slice(0, U.n).map(i => `<tr data-go="tehnika-${i.id}"><td class="c" data-l="Выбрать"><input type="checkbox" data-c="${i.id}" aria-label="Выбрать ${i.id}"${U.sel.includes(i.id) ? ' checked' : ''}></td><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Где">${esc(br(i.br).name)}</td><td data-l="За кем">${holder(i)}</td><td data-l="Состояние">${stat(i.st)}</td></tr>`).join('')
+      + (list.length ? `<table class="stack" id="list"><thead><tr><th><input type="checkbox" data-c="all" aria-label="Выбрать все"${n && n === list.length ? ' checked' : ''}></th><th>Номер</th><th>Устройство</th><th>Имя и IP</th><th>Где</th><th>За кем</th><th>Состояние</th></tr></thead><tbody>`
+        + list.slice(0, U.n).map(i => `<tr data-go="tehnika-${i.id}"><td class="c" data-l="Выбрать"><input type="checkbox" data-c="${i.id}" aria-label="Выбрать ${i.id}"${U.sel.includes(i.id) ? ' checked' : ''}></td><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Имя и IP" class="num">${net(i)}</td><td data-l="Где">${where(i)}</td><td data-l="За кем">${holder(i)}</td><td data-l="Состояние">${stat(i.st)}</td></tr>`).join('')
         + `</tbody></table>${list.length > U.n ? `<div>${btn('more', `Показать ещё ${Math.min(40, list.length - U.n)} из ${list.length - U.n}`, '', 'alt')}</div>` : ''}` : '<p class="empty">Ничего не нашлось. Измените условия или добавьте технику.</p>');
   },
 
@@ -143,7 +160,7 @@ const V = {
   remont() {
     const now = Date.now(), O = openR(), D = S.repairs.filter(r => r.done).sort((a, b) => b.done - a.done), year = D.filter(r => r.done > now - 182 * DAY).reduce((s, r) => s + (r.cost || 0), 0);
     return head('Ремонт', `Сейчас в ремонте ${units(O.length)}. За полгода потрачено ${som(year)}.`, can('edit') ? btn('dlg', 'Отдать в ремонт', 'fix') : '')
-      + (O.length ? `<table class="stack"><thead><tr><th>Номер</th><th>Устройство</th><th>Что случилось</th><th>Где чинят</th><th>Вернуть до</th><th></th></tr></thead><tbody>${O.map(r => { const i = it(r.item); return `<tr><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Что случилось">${esc(r.fault)}${r.ticket ? `<br><a class="small" href="#zayavki-${r.ticket}">Заявка ${r.ticket}</a>` : ''}</td><td data-l="Где чинят">${esc(r.vendor || 'Своими силами')}<br><span class="small mute">${esc(fio(us(r.u).name))}, ${span(now - r.t)}</span></td><td data-l="Вернуть до"><span class="${lateR(r) ? 'bad' : ''}">${day(r.eta)}</span></td><td data-l="">${can('edit') ? btn('dlg', 'Завершить', 'fixed:' + r.id, 'sm') : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">В ремонте ничего нет.</p>')
+      + (O.length ? `<table class="stack"><thead><tr><th>Номер</th><th>Устройство</th><th>Что случилось</th><th>Где чинят</th><th>Вернуть до</th><th></th></tr></thead><tbody>${O.map(r => { const i = it(r.item); return `<tr><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Что случилось">${esc(r.fault)}${WITH_TICKETS && r.ticket ? `<br><a class="small" href="#zayavki-${r.ticket}">Заявка ${r.ticket}</a>` : ''}</td><td data-l="Где чинят">${esc(r.vendor || 'Своими силами')}<br><span class="small mute">${esc(fio(us(r.u).name))}, ${span(now - r.t)}</span></td><td data-l="Вернуть до"><span class="${lateR(r) ? 'bad' : ''}">${day(r.eta)}</span></td><td data-l="">${can('edit') ? btn('dlg', 'Завершить', 'fixed:' + r.id, 'sm') : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">В ремонте ничего нет.</p>')
       + `<section><h2>Завершённые ремонты</h2><table class="stack" id="list"><thead><tr><th>Дата</th><th>Номер</th><th>Устройство</th><th>Что было</th><th>Итог</th><th class="r">Стоимость</th></tr></thead><tbody>${D.slice(0, U.n).map(r => { const i = it(r.item); return `<tr><td data-l="Дата">${day(r.done)}</td><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${esc(ty(i.type).name)}<br><span class="small mute">${esc(i.model)}</span></td><td data-l="Что было">${esc(r.fault)}</td><td data-l="Итог">${esc(r.result)}<br><span class="small mute">${esc(r.vendor || 'Своими силами')}</span></td><td class="r" data-l="Стоимость">${r.cost ? som(r.cost) : 'Бесплатно'}</td></tr>`; }).join('')}</tbody></table></section>`;
   },
 
@@ -163,26 +180,30 @@ const V = {
 
   sotrudniki(id) {
     if (id) return person(em(id));
-    const f = U.f, L = S.emps.filter(e => !e.gone && (!f.br || e.br === +f.br) && has(e.name, e.pos, e.phone)).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-    return head('Сотрудники', 'Вся техника, за которую отвечает каждый сотрудник банка.', can('edit') ? btn('dlg', 'Добавить сотрудника', 'emp', 'alt') : '')
-      + `<div class="filters">${flq('Имя или должность')}${flt('br', opts(pairs(S.branches), f.br, 'Все отделения'), 'Отделение')}</div>`
-      + (L.length ? `<table class="stack" id="list"><thead><tr><th>Сотрудник</th><th>Отделение</th><th>Внутренний</th><th>Техника</th><th class="r">На сумму</th></tr></thead><tbody>${L.map(e => { const l = S.items.filter(i => i.emp === e.id); return `<tr data-go="sotrudniki-${e.id}"><td data-l="Сотрудник">${elink(e.id)}<br><span class="small mute">${esc(e.pos)}</span>${e.leave ? `<br><span class="small hotink">Увольняется ${day(e.leave)}</span>` : ''}</td><td data-l="Отделение">${esc(br(e.br).name)}</td><td data-l="Внутренний" class="num">${esc(e.phone)}</td><td data-l="Техника">${l.length ? units(l.length) : 'Нет'}</td><td class="r" data-l="На сумму">${som(l.reduce((s, i) => s + (i.price || 0), 0))}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">Никого не нашлось.</p>');
+    const f = U.f, L = S.emps.filter(e => !e.gone && (!f.br || e.br === +f.br) && has(e.name, e.pos, e.phone, room(e.room))).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    return head('Сотрудники', 'Кто за какую технику отвечает.', can('edit') ? btn('dlg', 'Добавить сотрудника', 'emp', 'alt') : '')
+      + `<div class="filters">${flq('Имя, должность, кабинет')}${flt('br', opts(pairs(S.branches), f.br, 'Все отделения'), 'Отделение')}</div>`
+      + (L.length ? `<table class="stack" id="list"><thead><tr><th>Сотрудник</th><th>Отделение</th><th>Внутренний</th><th>Техника</th><th class="r">На сумму</th></tr></thead><tbody>${L.map(e => { const l = S.items.filter(i => i.emp === e.id); return `<tr data-go="sotrudniki-${e.id}"><td data-l="Сотрудник">${elink(e.id)}<br><span class="small mute">${esc(e.pos)}</span>${e.leave ? `<br><span class="small hotink">Увольняется ${day(e.leave)}</span>` : ''}</td><td data-l="Отделение">${where(e)}</td><td data-l="Внутренний" class="num">${esc(e.phone)}</td><td data-l="Техника">${l.length ? units(l.length) : 'Нет'}</td><td class="r" data-l="На сумму">${som(l.reduce((s, i) => s + (i.price || 0), 0))}</td></tr>`; }).join('')}</tbody></table>` : '<p class="empty">Никого не нашлось.</p>');
   },
 
   otchety() {
     const now = Date.now(), days = +(U.f.per || 90), a = live(), y5 = new Date().getFullYear() - 5, old = a.filter(i => i.buy && new Date(i.buy).getFullYear() <= y5), from = now - days * DAY;
-    const T = S.tickets.filter(t => t.st === 'done' && t.done > from), inTime = T.filter(t => t.done <= t.due).length, R = S.repairs.filter(r => r.done > from), cost = R.reduce((s, r) => s + (r.cost || 0), 0);
+    const T = tix(t => t.st === 'done' && t.done > from), inTime = T.filter(t => t.done <= t.due).length, R = S.repairs.filter(r => r.done > from), cost = R.reduce((s, r) => s + (r.cost || 0), 0);
     const y1 = new Date().getFullYear(), years = Array.from({ length: 10 }, (_, k) => y1 - 9 + k), yc = years.map((y, k) => a.filter(i => i.buy && (k ? new Date(i.buy).getFullYear() === y : new Date(i.buy).getFullYear() <= y)).length), ym = Math.max(...yc, 1);
     const topics = TOPICS.map(t => [t, T.filter(x => x.topic === t).length]).sort((x, y) => y[1] - x[1]), tm = Math.max(topics[0][1], 1);
     const months = Array.from({ length: 6 }, (_, k) => { const d = new Date(y1, new Date().getMonth() - 5 + k, 1); return [MON[d.getMonth()].replace('мая', 'май'), S.repairs.filter(r => r.done && new Date(r.done).getMonth() === d.getMonth() && new Date(r.done).getFullYear() === d.getFullYear()).reduce((s, r) => s + (r.cost || 0), 0)]; }), mm = Math.max(...months.map(m => m[1]), 1);
     const staff = S.users.filter(u => u.role !== 'view').map(u => { const l = T.filter(t => t.who === u.id); return [u, l.length, l.length ? Math.round(l.filter(t => t.done <= t.due).length / l.length * 100) : null, l.length ? l.reduce((s, t) => s + t.done - t.t, 0) / l.length : 0]; }).filter(x => x[1]);
+    const given = new Set(S.log.filter(l => l.k === 'issue' && l.t > from).map(l => l.i)).size, rank = m => [...m].sort((x, y) => y[1] - x[1]);
+    const sum = (l, key, val) => rank(l.reduce((m, x) => m.set(key(x), (m.get(key(x)) || 0) + val(x)), new Map()));
+    const used = sum(S.moves.filter(m => m.d < 0 && m.t > from), m => by(S.parts, m.part).name, m => -m.d), broken = sum(R, r => ty(it(r.item).type).many, () => 1);
+    const bars = (l, say, none) => l.length ? `<div class="bars">${l.map(([t, n]) => `<span>${esc(t)}</span><div data-t="${esc(t)}: ${say(n)}"><i style="width:${n / l[0][1] * 85}%"></i>${n}</div>`).join('')}</div>` : `<p class="mute">${none}</p>`;
     return head(old.length ? `${old.length} из ${a.length} устройств куплены в ${y5} году или раньше` : 'Вся техника моложе пяти лет', old.length ? 'Откройте их список, чтобы подготовить план замены на следующий год.' : '', (old.length ? btn('only', 'Показать список', 'old') : '') + (canSave() ? btn('csv', 'Скачать таблицу', '', 'alt') : ''))
       + `<section><h2>Техника по годам покупки</h2><div><div class="cols">${years.map((y, k) => `<div class="${y <= y5 ? 'hot' : ''}" data-t="${y} год${k ? '' : ' и раньше'}: ${units(yc[k])}">${yc[k] || ''}<i style="height:${yc[k] / ym * 84}%"></i></div>`).join('')}</div></div><div class="xax">${years.map((y, k) => `<span>${k ? y : 'до ' + (y + 1)}</span>`).join('')}</div><div class="legend small"><span class="st"><i class="sq fix"></i>Пять лет и старше</span><span class="st"><i class="sq"></i>Новее</span></div></section>
       <section><div class="sechead"><h2>Что и где стоит</h2><span class="mute small">На сегодня, без списанного</span></div><div class="scroll"><table class="matrix" id="list"><thead><tr><th>Вид</th>${S.branches.map(b => `<th>${esc(b.name)}</th>`).join('')}<th>Всего</th><th>Стоимость, сом</th></tr></thead><tbody>${S.types.map(t => { const l = a.filter(i => i.type === t.id); return `<tr><td>${esc(t.many)}</td>${S.branches.map(b => `<td>${l.filter(i => i.br === b.id).length || ''}</td>`).join('')}<td>${l.length}</td><td>${Math.round(l.reduce((s, i) => s + (i.price || 0), 0)).toLocaleString('ru-RU')}</td></tr>`; }).join('')}<tr><td>Всего</td>${S.branches.map(b => `<td>${a.filter(i => i.br === b.id).length}</td>`).join('')}<td>${a.length}</td><td>${Math.round(a.reduce((s, i) => s + (i.price || 0), 0)).toLocaleString('ru-RU')}</td></tr></tbody></table></div></section>
       <section><div class="sechead"><h2>Работа сектора</h2><div class="filters">${flt('per', opts([[30, 'За месяц'], [90, 'За три месяца'], [180, 'За полгода']], days), 'Период')}</div></div>
-      <div class="figs"><div><b>${T.length}</b><span>заявок закрыто</span></div><div><b>${T.length ? Math.round(inTime / T.length * 100) : 0}%</b><span>закрыто в срок</span></div><div><b>${R.length}</b><span>ремонтов завершено</span></div><div><b>${Math.round(cost).toLocaleString('ru-RU')}</b><span>сом на ремонт</span></div></div></section>
-      <div class="two"><section><h2>О чём просят</h2><div class="bars">${topics.map(([t, n]) => `<span>${t}</span><div data-t="${t}: ${cnt(n, 'заявка', 'заявки', 'заявок')}"><i style="width:${n / tm * 85}%"></i>${n}</div>`).join('')}</div></section>
-      <section><h2>Кто закрывает заявки</h2><table><thead><tr><th>Специалист</th><th class="r">Закрыто</th><th class="r">В срок</th><th class="r">В среднем</th></tr></thead><tbody>${staff.map(([u, n, p, h]) => `<tr><td>${esc(fio(u.name))}</td><td class="r">${n}</td><td class="r">${p}%</td><td class="r">${Math.round(h / HOUR)} ч</td></tr>`).join('')}</tbody></table></section></div>
+      <div class="figs">${WITH_TICKETS ? `<div><b>${T.length}</b><span>заявок закрыто</span></div><div><b>${T.length ? Math.round(inTime / T.length * 100) : 0}%</b><span>закрыто в срок</span></div>` : ''}<div><b>${R.length}</b><span>${plural(R.length, 'ремонт завершён', 'ремонта завершено', 'ремонтов завершено')}</span></div><div><b>${Math.round(cost).toLocaleString('ru-RU')}</b><span>сом на ремонт</span></div>${WITH_TICKETS ? '' : `<div><b>${given}</b><span>${plural(given, 'устройство выдано', 'устройства выдано', 'устройств выдано')}</span></div><div><b>${used.reduce((s, x) => s + x[1], 0)}</b><span>расходников выдано</span></div>`}</div></section>
+      ${WITH_TICKETS ? `<div class="two"><section><h2>О чём просят</h2><div class="bars">${topics.map(([t, n]) => `<span>${t}</span><div data-t="${t}: ${cnt(n, 'заявка', 'заявки', 'заявок')}"><i style="width:${n / tm * 85}%"></i>${n}</div>`).join('')}</div></section>
+      <section><h2>Кто закрывает заявки</h2><table><thead><tr><th>Специалист</th><th class="r">Закрыто</th><th class="r">В срок</th><th class="r">В среднем</th></tr></thead><tbody>${staff.map(([u, n, p, h]) => `<tr><td>${esc(fio(u.name))}</td><td class="r">${n}</td><td class="r">${p}%</td><td class="r">${Math.round(h / HOUR)} ч</td></tr>`).join('')}</tbody></table></section></div>` : `<div class="two"><section><h2>Что ломается чаще</h2>${bars(broken, n => cnt(n, 'ремонт', 'ремонта', 'ремонтов'), 'Ремонтов за этот срок не было.')}</section><section><h2>Какие расходники уходят</h2>${bars(used.slice(0, 7), n => n + ' шт.', 'Со склада ничего не выдавали.')}</section></div>`}
       <section><div class="sechead"><h2>Расходы на ремонт по месяцам</h2><span class="mute small">За полгода, сом</span></div><div class="cols">${months.map(([m, n]) => `<div data-t="${m}: ${som(n)}">${n ? n.toLocaleString('ru-RU') : ''}<i style="height:${n / mm * 84}%"></i></div>`).join('')}</div><div class="xax">${months.map(m => `<span>${m[0]}</span>`).join('')}</div></section>`;
   },
 
@@ -201,20 +222,20 @@ const V = {
       + `<div class="two"><section><div class="sechead"><h2>Пользователи</h2>${btn('dlg', 'Добавить', 'user', 'link')}</div>${line(S.users, 'user', u => `<td>${esc(u.name)}<br><span class="small mute">${ROLE[u.role]}</span></td>`)}</section>
       <section><div class="sechead"><h2>Отделения</h2>${btn('dlg', 'Добавить', 'branch', 'link')}</div>${line(S.branches, 'branch', b => `<td>${esc(b.name)}</td><td class="r">${live().filter(i => i.br === b.id).length}</td>`)}</section>
       <section><div class="sechead"><h2>Виды техники</h2>${btn('dlg', 'Добавить', 'type', 'link')}</div>${line(S.types, 'type', t => `<td>${esc(t.name)}</td><td class="r">${live().filter(i => i.type === t.id).length}</td>`)}</section>
-      <section><div class="sechead"><h2>Сроки по заявкам</h2>${btn('dlg', 'Изменить', 'norms', 'link')}</div><table><tbody>${[3, 2, 1].map(p => `<tr><td>${PR[p]}</td><td class="r">${cnt(S.norms[p], 'час', 'часа', 'часов')}</td></tr>`).join('')}</tbody></table><p class="small mute">Название в шапке и актах: ${esc(S.sector)}</p></section></div>
+      <section><div class="sechead"><h2>${WITH_TICKETS ? 'Сроки по заявкам' : 'Название'}</h2>${btn('dlg', 'Изменить', 'norms', 'link')}</div>${!WITH_TICKETS ? '' : `<table><tbody>${[3, 2, 1].map(p => `<tr><td>${PR[p]}</td><td class="r">${cnt(S.norms[p], 'час', 'часа', 'часов')}</td></tr>`).join('')}</tbody></table>`}<p>${esc(S.sector)}</p><p class="small mute">Стоит в шапке, на наклейках и в актах.</p></section></div>
       <section><h2>Данные прототипа</h2><p class="mute">Уберёт всё, что вы изменили, и вернёт вымышленный пример.</p><div>${btn('reset', 'Вернуть исходный пример', '', 'alt')}</div></section>`;
   }
 };
 const TOPICS = ['Печать', 'Компьютер', 'Программы', 'Доступы и пароли', 'Сеть и интернет', 'Телефон', 'Касса'];
 const KIND = { add: 'Постановка на учёт', issue: 'Выдача', return: 'Возврат', move: 'Перемещение', fix: 'В ремонт', fixed: 'Из ремонта', off: 'Списание', edit: 'Правка', inv: 'Инвентаризация', ref: 'Справочники', undo: 'Отмена' };
-const NAV = [['obzor', 'Обзор'], ['tehnika', 'Техника'], ['zayavki', 'Заявки'], ['remont', 'Ремонт'], ['sklad', 'Склад'], ['inventarizatsiya', 'Инвентаризация'], ['sotrudniki', 'Сотрудники'], ['otchety', 'Отчёты'], ['zhurnal', 'Журнал'], ['spravochniki', 'Справочники']];
+const NAV = [['obzor', 'Обзор'], ['tehnika', 'Техника'], ...(WITH_TICKETS ? [['zayavki', 'Заявки']] : []), ['remont', 'Ремонт'], ['sklad', 'Склад'], ['inventarizatsiya', 'Инвентаризация'], ['sotrudniki', 'Сотрудники'], ['otchety', 'Отчёты'], ['zhurnal', 'Журнал'], ['spravochniki', 'Справочники']];
 const lost = '<p class="empty">Такой записи нет. Возможно, вы вернули исходный пример.</p>';
 
 const label = i => `<div class="label">${qrSvg(String(i.id))}<div><b>${i.id}</b>${esc(ty(i.type).name)}<br>${esc(i.model)}<br>${esc(S.sector)}</div></div>`;
 
 function card(i) {
   if (!i) return lost;
-  const rep = openR().find(r => r.item === i.id), T = S.tickets.filter(t => t.item === i.id).reverse(), H = S.log.filter(l => l.i === i.id).reverse(), spent = S.repairs.filter(r => r.item === i.id).reduce((s, r) => s + (r.cost || 0), 0), now = Date.now();
+  const rep = openR().find(r => r.item === i.id), T = tix(t => t.item === i.id).reverse(), gap = '<span class="mute">Не указано</span>', H = S.log.filter(l => l.i === i.id).reverse(), spent = S.repairs.filter(r => r.item === i.id).reduce((s, r) => s + (r.cost || 0), 0), now = Date.now();
   let a = '';
   if (can('edit')) {
     if (i.st === 'use') a = btn('dlg', 'Передать другому', 'issue:' + i.id) + btn('dlg', 'Вернуть на склад', 'back:' + i.id, 'alt') + btn('dlg', 'В ремонт', 'fix:' + i.id, 'alt');
@@ -226,9 +247,9 @@ function card(i) {
   return `<div><a href="#tehnika">Вся техника</a></div>` + head(`${esc(ty(i.type).name)} <span class="num">${i.id}</span>`, esc(i.model), a)
     + (i.junk && i.st !== 'off' ? `<div class="note"><span><b>Предложено списать.</b> ${esc(i.junk)}</span>${can('admin') ? btn('dlg', 'Принять решение', 'off:' + i.id, 'sm') : '<span class="mute">Решает администратор</span>'}</div>` : '')
     + (rep ? `<div class="note"><span><b>${esc(rep.fault)}.</b> ${esc(rep.vendor || 'Ремонт своими силами')}, вернуть до ${day(rep.eta)}</span></div>` : '')
-    + `<div class="card"><div style="display:grid;gap:30px"><dl class="facts">${[['Состояние', stat(i.st)], ['За кем числится', holder(i)], ['Отделение', esc(i.st === 'off' ? '' : br(i.br).name)], ['Серийный номер', esc(i.sn)], ['Номер в бухгалтерии', esc(i.acc)], ['Куплено', day(i.buy)], ['Гарантия', i.war ? (i.war > now ? 'до ' + day(i.war) : 'закончилась ' + day(i.war)) : ''], ['Цена', i.price ? som(i.price) : ''], ['Потрачено на ремонт', spent ? som(spent) : ''], ['Примечание', esc(i.note)]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    + `<div class="card"><div style="display:grid;gap:30px"><dl class="facts">${[['Состояние', stat(i.st)], ['За кем числится', holder(i)], ['Отделение', esc(i.st === 'off' ? '' : br(i.br).name)], ['Кабинет', i.st === 'off' ? '' : i.room ? esc(i.room) : gap], ...(inNet(i.type) ? [[hostName(i.type), i.host ? esc(i.host) : gap], ['IP-адрес', i.ip ? `<span class="num">${esc(i.ip)}</span>` : gap]] : []), ['Серийный номер', esc(i.sn)], ['Номер в бухгалтерии', esc(i.acc)], ['Куплено', day(i.buy)], ['Гарантия', i.war ? (i.war > now ? 'до ' + day(i.war) : 'закончилась ' + day(i.war)) : ''], ['Цена', i.price ? som(i.price) : ''], ['Потрачено на ремонт', spent ? som(spent) : ''], ['Примечание', esc(i.note)]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <section><h2>История</h2><ul class="hist">${H.map(l => `<li><time>${when(l.t)}</time><div>${esc(l.x)} ${l.a ? btn('doc', 'Акт ' + l.a, l.a, 'link') : ''}<small>${esc(us(l.u).name)}</small></div></li>`).join('')}</ul></section></div>
-      <div class="side">${label(i)}${btn('labels', 'Наклейка для печати', i.id, 'alt')}${can('edit') && i.st !== 'off' ? btn('dlg', 'Заявка по устройству', 'ticket:' + i.id, 'alt') : ''}${T.length ? `<h2>Заявки: ${T.length}</h2>${T.slice(0, 5).map(t => `<a class="small" href="#zayavki-${t.id}">${t.id}. ${esc(t.text)}</a>`).join('')}` : ''}</div></div>`;
+      <div class="side">${label(i)}${btn('labels', 'Наклейка для печати', i.id, 'alt')}${WITH_TICKETS && can('edit') && i.st !== 'off' ? btn('dlg', 'Заявка по устройству', 'ticket:' + i.id, 'alt') : ''}${T.length ? `<h2>Заявки: ${T.length}</h2>${T.slice(0, 5).map(t => `<a class="small" href="#zayavki-${t.id}">${t.id}. ${esc(t.text)}</a>`).join('')}` : ''}</div></div>`;
 }
 
 function ticket(t) {
@@ -242,17 +263,17 @@ function ticket(t) {
 
 function person(e) {
   if (!e) return lost;
-  const L = S.items.filter(i => i.emp === e.id), T = S.tickets.filter(t => t.emp === e.id).reverse(), M = S.moves.filter(m => m.emp === e.id).reverse();
-  return `<div><a href="#sotrudniki">Все сотрудники</a></div>` + head(esc(e.name), `${esc(e.pos)}, ${esc(br(e.br).name)}, внутренний ${esc(e.phone)}${e.gone ? '. Уволен(а)' : ''}`, can('edit') && !e.gone ? btn('dlg', 'Выдать технику', 'give:' + e.id) + (e.leave ? '' : btn('dlg', 'Увольняется', 'leave:' + e.id, 'alt')) + btn('dlg', 'Изменить', 'emp:' + e.id, 'alt') : '')
+  const L = S.items.filter(i => i.emp === e.id), T = tix(t => t.emp === e.id).reverse(), M = S.moves.filter(m => m.emp === e.id).reverse();
+  return `<div><a href="#sotrudniki">Все сотрудники</a></div>` + head(esc(e.name), `${esc(e.pos)}, ${esc(br(e.br).name)}${e.room ? ', ' + esc(room(e.room)) : ''}${e.phone ? ', внутренний ' + esc(e.phone) : ''}${e.gone ? '. Уволен(а)' : ''}`, can('edit') && !e.gone ? btn('dlg', 'Выдать технику', 'give:' + e.id) + (e.leave ? '' : btn('dlg', 'Увольняется', 'leave:' + e.id, 'alt')) + btn('dlg', 'Изменить', 'emp:' + e.id, 'alt') : '')
     + (e.leave && !e.gone ? `<div class="note"><span><b>Последний день ${day(e.leave)}.</b> ${L.length ? `Надо принять ${units(L.length)}` : 'Вся техника сдана'}</span><div class="acts">${btn('doc', 'Обходной лист', 'leave:' + e.id, 'sm')}${can('edit') ? (L.some(i => i.st === 'use') ? btn('takeall', 'Принять всё на склад', e.id, 'sm alt') : L.length ? '' : btn('gone', 'Закрыть карточку', e.id, 'sm alt')) : ''}</div></div>` : '')
     + `<section><div class="sechead"><h2>${L.length ? `Числится ${units(L.length)} на ${som(L.reduce((s, i) => s + (i.price || 0), 0))}` : 'Техники нет'}</h2></div>${L.length ? `<table class="stack"><thead><tr><th>Номер</th><th>Устройство</th><th>Серийный номер</th><th>Состояние</th><th></th></tr></thead><tbody>${L.map(i => `<tr><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Серийный">${esc(i.sn)}</td><td data-l="Состояние">${stat(i.st)}</td><td data-l="">${can('edit') && i.st === 'use' ? btn('dlg', 'Вернуть', 'back:' + i.id, 'sm alt') : ''}</td></tr>`).join('')}</tbody></table>` : ''}</section>`
-    + `<div class="two"><section><h2>Заявки: ${T.length}</h2>${T.length ? `<ul class="hist">${T.slice(0, 8).map(t => `<li><time>${day(t.t)}</time><div><a href="#zayavki-${t.id}">${esc(t.text)}</a><small>${TS[t.st]}</small></div></li>`).join('')}</ul>` : '<p class="mute">Обращений не было</p>'}</section><section><h2>Получено со склада: ${M.length}</h2>${M.length ? `<ul class="hist">${M.slice(0, 8).map(m => `<li><time>${day(m.t)}</time><div>${esc(by(S.parts, m.part).name)}, ${-m.d} ${esc(by(S.parts, m.part).unit)}</div></li>`).join('')}</ul>` : '<p class="mute">Ничего не выдавали</p>'}</section></div>`;
+    + `<div class="${WITH_TICKETS ? 'two' : ''}">${!WITH_TICKETS ? '' : `<section><h2>Заявки: ${T.length}</h2>${T.length ? `<ul class="hist">${T.slice(0, 8).map(t => `<li><time>${day(t.t)}</time><div><a href="#zayavki-${t.id}">${esc(t.text)}</a><small>${TS[t.st]}</small></div></li>`).join('')}</ul>` : '<p class="mute">Обращений не было</p>'}</section>`}<section><h2>Получено со склада: ${M.length}</h2>${M.length ? `<ul class="hist">${M.slice(0, 8).map(m => `<li><time>${day(m.t)}</time><div>${esc(by(S.parts, m.part).name)}, ${-m.d} ${esc(by(S.parts, m.part).unit)}</div></li>`).join('')}</ul>` : '<p class="mute">Ничего не выдавали</p>'}</section></div>`;
 }
 
 function inventory(v) {
   if (!v) return lost;
   const E = expected(v), got = v.done && v.total != null ? null : E.filter(i => v.found[i.id]), n = got ? got.length : v.total - v.miss.length, total = got ? E.length : v.total;
-  const left = got ? E.filter(i => !v.found[i.id]) : v.miss.map(it), fix = S.items.filter(i => i.br === v.br && i.st === 'fix');
+  const left = (got ? E.filter(i => !v.found[i.id]) : v.miss.map(it)).sort((a, b) => (a.room || '').localeCompare(b.room || '', 'ru', { numeric: true })), fix = S.items.filter(i => i.br === v.br && i.st === 'fix');
   let scan = '';
   if (!v.done && can('edit')) {
     const r = U.scan && U.scan.v === v.id ? U.scan : null, i = r && it(r.no);
@@ -261,7 +282,7 @@ function inventory(v) {
   }
   return `<div><a href="#inventarizatsiya">Все проверки</a></div>` + head(esc(br(v.br).name), `${v.done ? `Проверка закончена ${when(v.done)}` : `Проверка начата ${when(v.t)}`}, проводит ${esc(us(v.u).name)}`, (v.done ? btn('doc', 'Инвентаризационная опись', 'inv:' + v.id) : can('edit') ? btn('dlg', 'Закончить проверку', 'endinv:' + v.id, 'alt') : ''))
     + scan + (v.done ? `<div class="figs"><div><b>${n}</b><span>найдено</span></div><div><b>${left.length}</b><span>не найдено</span></div><div><b>${v.alien.length}</b><span>чужие или без учёта</span></div></div>` : '')
-    + `<section><h2>${v.done ? (left.length ? 'Не найдено' : 'Всё на месте') : left.length ? `Осталось найти: ${left.length}` : 'Всё найдено, проверку можно закончить'}</h2>${left.length ? `<table class="stack"><thead><tr><th>Номер</th><th>Устройство</th><th>За кем</th><th>Серийный номер</th><th></th></tr></thead><tbody>${left.map(i => `<tr><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="За кем">${holder(i)}</td><td data-l="Серийный">${esc(i.sn)}</td><td data-l="">${!v.done && can('edit') ? btn('found', 'Отметить', v.id + ':' + i.id, 'sm alt') : ''}</td></tr>`).join('')}</tbody></table>` : ''}</section>`
+    + `<section><h2>${v.done ? (left.length ? 'Не найдено' : 'Всё на месте') : left.length ? `Осталось найти: ${left.length}` : 'Всё найдено, проверку можно закончить'}</h2>${left.length ? `<table class="stack"><thead><tr><th>Номер</th><th>Устройство</th><th>Кабинет</th><th>За кем</th><th>Серийный номер</th><th></th></tr></thead><tbody>${left.map(i => `<tr><td data-l="Номер">${ilink(i)}</td><td data-l="Устройство">${dev(i)}</td><td data-l="Кабинет">${esc(i.room)}</td><td data-l="За кем">${holder(i)}</td><td data-l="Серийный">${esc(i.sn)}</td><td data-l="">${!v.done && can('edit') ? btn('found', 'Отметить', v.id + ':' + i.id, 'sm alt') : ''}</td></tr>`).join('')}</tbody></table>` : ''}</section>`
     + (fix.length && !v.done ? `<p class="mute">В ремонте и не ищем: ${fix.map(ilink).join(', ')}</p>` : '')
     + (v.alien.length ? `<section><h2>Чужие или без учёта</h2><ul class="hist">${v.alien.map(x => `<li><time>${when(x.t)}</time><div><span class="inv">${esc(x.no)}</span> ${it(x.no) ? devLine(it(x.no)) : 'нет в базе'}</div></li>`).join('')}</ul></section>` : '');
 }
@@ -271,7 +292,7 @@ const items = ids => ids.split('+').map(it).filter(Boolean);
 const lines = l => `<div class="list">${l.map(i => `<div style="padding:8px 0"><span class="inv">${i.id}</span> ${devLine(i)}<br><span class="small mute">${i.emp ? esc(em(i.emp).name) : ST[i.st]}</span></div>`).join('')}</div>`;
 const docBtn = no => btn('doc', 'Открыть акт', no);
 const need = (v, msg) => { if (v === '' || v == null || Number.isNaN(v)) throw msg; return v; };
-const row = (k, t) => `<div class="wr"><select id="d-t${k}" name="t${k}" data-model="${k}" aria-label="Вид">${opts(pairs(S.types), t)}</select><input id="d-m${k}" name="m${k}" list="models-${t}" placeholder="Модель" aria-label="Модель"><input id="d-s${k}" name="s${k}" placeholder="Серийный номер" aria-label="Серийный номер" autocapitalize="characters"></div>`;
+const row = (k, t) => `<div class="wr"><select id="d-t${k}" name="t${k}" data-model="${k}" aria-label="Вид">${opts(pairs(S.types), t)}</select><input id="d-m${k}" name="m${k}" list="models-${t}" placeholder="Модель" aria-label="Модель"><input id="d-s${k}" name="s${k}" placeholder="Серийный номер" aria-label="Серийный номер" autocapitalize="characters"><span class="net" id="d-n${k}"${inNet(t) ? '' : ' hidden'}><input id="d-h${k}" name="h${k}" placeholder="${hostName(t)}" aria-label="${hostName(t)}" autocomplete="off"><input id="d-a${k}" name="a${k}" placeholder="IP-адрес" aria-label="IP-адрес" inputmode="decimal" autocomplete="off"></span></div>`;
 const upd = (name, id, x) => { log('ref', null, x); };
 
 const DLG = {
@@ -279,26 +300,29 @@ const DLG = {
     n = Math.max(1, +n || 3);
     const T = ['pc', 'monitor', 'phone', 'ups', 'mfu'].filter(t => by(S.types, t)), first = S.types[0].id;
     return ['Добавить технику', `<p class="mute">Опишите рабочее место целиком. Номера программа присвоит сама, начиная с ${S.nextInv}.</p>`
-      + `<div class="g2">${sel('emp', 'За кем числится', empOpts(U.last, 'Пока на складе'), 'data-r="branch"')}${sel('br', 'Отделение', opts(pairs(S.branches), U.last ? em(U.last)?.br : 1))}</div><div class="rows" id="rows">${Array.from({ length: n }, (_, k) => row(k, n === 1 ? first : T[k] || first)).join('')}</div><div>${btn('addrow', 'Ещё устройство', '', 'link')}</div>`
+      + `<div class="g2">${sel('emp', 'За кем числится', empOpts(U.last, 'Пока на складе'), 'data-r="branch"')}${sel('br', 'Отделение', opts(pairs(S.branches), U.last ? em(U.last)?.br : 1))}${inp('room', 'Кабинет', U.last ? em(U.last)?.room : '')}</div><div class="rows" id="rows">${Array.from({ length: n }, (_, k) => row(k, n === 1 ? first : T[k] || first)).join('')}</div><div>${btn('addrow', 'Ещё устройство', '', 'link')}</div>`
       + `<div class="g2">${inp('buy', 'Когда купили, если известно', '', `type="date" max="${iso(Date.now())}"`)}${inp('war', 'Гарантия, месяцев', '', 'type="number" min="0" max="120" inputmode="numeric"')}</div>`
       + S.types.map(t => `<datalist id="models-${t.id}">${[...new Set([...(MODELS[t.id] || []), ...S.items.filter(i => i.type === t.id).map(i => i.model)])].map(m => `<option value="${esc(m)}">`).join('')}</datalist>`).join(''),
     'Поставить на учёт', d => {
-      const L = []; for (let k = 0; ('t' + k) in d; k++) if (d['m' + k].trim()) L.push([d['t' + k], d['m' + k].trim(), d['s' + k].trim()]);
+      const L = []; for (let k = 0; ('t' + k) in d; k++) if (d['m' + k].trim()) { const n = inNet(d['t' + k]); L.push([d['t' + k], d['m' + k].trim(), d['s' + k].trim(), n ? d['h' + k].trim() : '', n ? d['a' + k].trim() : '']); }
       if (!L.length) throw 'Впишите модель хотя бы одного устройства';
       const dup = L.map(x => x[2]).filter(Boolean).find((s, k, a) => a.indexOf(s) !== k || S.items.some(i => i.sn === s)); if (dup) throw `Серийный номер ${dup} уже есть в базе`;
+      L.forEach(([, , , host, ip], k) => { checkNet(ip, host); if (L.some((x, j) => j < k && (ip && x[4] === ip || host && x[3].toLowerCase() === host.toLowerCase()))) throw `${ip && L.some((x, j) => j < k && x[4] === ip) ? 'Адрес ' + ip : 'Имя ' + host} указано дважды`; });
       U.last = +d.emp || null;
       mut(() => {
-        const emp = +d.emp || null, buy = unIso(d.buy), ids = L.map(([type, model, sn]) => { const id = S.nextInv++; S.items.push({ id, type, model, sn, br: +d.br, emp, st: emp ? 'use' : 'stock', buy, war: buy && +d.war ? buy + +d.war * 30.4 * DAY : null, price: 0, acc: '', note: '' }); log('add', id, 'Принято на учёт'); return id; });
-        if (emp) { const no = mkAct('issue', ids, emp); ids.forEach(i => log('issue', i, 'Выдано: ' + em(emp).name, no)); }
+        const emp = +d.emp || null, buy = unIso(d.buy), ids = L.map(([type, model, sn, host, ip]) => { const id = S.nextInv++; S.items.push({ id, type, model, sn, host, ip, room: d.room.trim(), br: +d.br, emp, st: emp ? 'use' : 'stock', buy, war: buy && +d.war ? buy + +d.war * 30.4 * DAY : null, price: 0, acc: '', note: '' }); log('add', id, 'Принято на учёт'); return id; });
+        if (emp) { const e = em(emp); if (!e.room && e.br === +d.br) e.room = d.room.trim(); const no = mkAct('issue', ids, emp); ids.forEach(i => log('issue', i, 'Выдано: ' + em(emp).name, no)); }
         return ids;
       }, `На учёт поставлено ${units(L.length)}`, ids => btn('labels', 'Наклейки', ids.join('+')));
     }];
   },
   edit(id) {
     const i = it(id);
-    return [`Изменить ${i.id}`, `<div class="g2">${sel('type', 'Вид', opts(pairs(S.types), i.type))}${inp('model', 'Модель', i.model)}${inp('sn', 'Серийный номер', i.sn)}${inp('acc', 'Номер в бухгалтерии', i.acc)}${inp('buy', 'Куплено', iso(i.buy), 'type="date"')}${inp('war', 'Гарантия до', iso(i.war), 'type="date"')}${inp('price', 'Цена, сом', i.price || '', 'type="number" min="0" inputmode="numeric"')}${i.st === 'stock' ? sel('br', 'Где лежит', opts(pairs(S.branches), i.br)) : ''}</div>${area('note', 'Примечание', i.note)}`, 'Сохранить', d => {
+    return [`Изменить ${i.id}`, `<div class="g2">${sel('type', 'Вид', opts(pairs(S.types), i.type), 'data-r="net"')}${inp('model', 'Модель', i.model)}${inp('room', 'Кабинет', i.room)}${i.st === 'stock' ? sel('br', 'Где лежит', opts(pairs(S.branches), i.br)) : ''}</div><div class="g2" id="netbox"${inNet(i.type) ? '' : ' hidden'}>${inp('host', hostName(i.type), i.host, 'autocomplete="off"')}${inp('ip', 'IP-адрес', i.ip, 'inputmode="decimal" autocomplete="off"', 'Оставьте пустым, если адрес выдаётся автоматически')}</div><div class="g2">${inp('sn', 'Серийный номер', i.sn)}${inp('acc', 'Номер в бухгалтерии', i.acc)}${inp('buy', 'Куплено', iso(i.buy), 'type="date"')}${inp('war', 'Гарантия до', iso(i.war), 'type="date"')}${inp('price', 'Цена, сом', i.price || '', 'type="number" min="0" inputmode="numeric"')}</div>${area('note', 'Примечание', i.note)}`, 'Сохранить', d => {
       need(d.model.trim(), 'Впишите модель');
-      mut(() => { if (d.br && +d.br !== i.br) log('move', i.id, `Перемещено: ${br(d.br).name}`); Object.assign(i, { type: d.type, model: d.model.trim(), sn: d.sn.trim(), acc: d.acc.trim(), buy: unIso(d.buy), war: unIso(d.war), price: +d.price || 0, note: d.note.trim() }, d.br ? { br: +d.br } : {}); log('edit', i.id, 'Изменены данные карточки'); }, 'Карточка сохранена');
+      const n = inNet(d.type), host = n ? d.host.trim() : '', ip = n ? d.ip.trim() : '', moved = [['Кабинет', i.room, d.room.trim()], ['IP-адрес', i.ip, ip], [hostName(d.type), i.host, host]].filter(([, a, b]) => (a || '') !== b).map(([t, a, b]) => `${t}: ${a || 'не указано'} → ${b || 'не указано'}`);
+      if (i.st !== 'off') checkNet(ip, host, i.id);
+      mut(() => { if (d.br && +d.br !== i.br) log('move', i.id, `Перемещено: ${br(d.br).name}`); Object.assign(i, { type: d.type, host, ip, room: d.room.trim(), model: d.model.trim(), sn: d.sn.trim(), acc: d.acc.trim(), buy: unIso(d.buy), war: unIso(d.war), price: +d.price || 0, note: d.note.trim() }, d.br ? { br: +d.br } : {}); log('edit', i.id, moved.length ? moved.join('; ') : 'Изменены данные карточки'); }, 'Карточка сохранена');
     }];
   },
   issue(ids) {
@@ -307,14 +331,14 @@ const DLG = {
     const v = S.invs.find(x => !x.done && location.hash === '#inventarizatsiya-' + x.id);
     return [L.some(i => i.emp) ? 'Передать технику' : 'Выдать технику', lines(L) + sel('emp', 'Кому', v ? `<option value="">Выберите сотрудника</option>` + S.emps.filter(e => e.br === v.br && !e.gone).map(e => `<option value="${e.id}">${esc(e.name)}, ${esc(e.pos.toLowerCase())}</option>`).join('') : empOpts('', 'Выберите сотрудника')), 'Оформить', d => {
       const e = em(need(d.emp, 'Выберите сотрудника'));
-      mut(() => { const from = L[0].emp, no = mkAct('issue', L.map(i => i.id), e.id, { from }); L.forEach(i => { log('issue', i.id, (i.emp ? `Передано: ${em(i.emp).name}, теперь ` : 'Выдано: ') + e.name, no); i.emp = e.id; i.br = e.br; i.st = 'use'; delete i.junk; if (v && e.br === v.br) { v.found[i.id] = Date.now(); v.alien = v.alien.filter(x => +x.no !== i.id); U.scan = { v: v.id, k: 'ok', no: i.id }; } }); return no; }, `${e.name}: оформлено ${units(L.length)}`, docBtn);
+      mut(() => { const from = L[0].emp, no = mkAct('issue', L.map(i => i.id), e.id, { from }); L.forEach(i => { log('issue', i.id, (i.emp ? `Передано: ${em(i.emp).name}, теперь ` : 'Выдано: ') + e.name, no); assign(i, e); delete i.junk; if (v && e.br === v.br) { v.found[i.id] = Date.now(); v.alien = v.alien.filter(x => +x.no !== i.id); U.scan = { v: v.id, k: 'ok', no: i.id }; } }); return no; }, `${e.name}: оформлено ${units(L.length)}`, docBtn);
     }];
   },
   give(emp) {
     const e = em(emp), L = S.items.filter(i => i.st === 'stock' && !i.junk).sort((a, b) => a.type.localeCompare(b.type));
     return [`Выдать: ${esc(e.name)}`, L.length ? `<div class="list" style="max-height:340px">${L.map(i => `<label class="chk"><input type="checkbox" name="i${i.id}" id="d-i${i.id}"><span><span class="inv">${i.id}</span> ${devLine(i)}</span></label>`).join('')}</div>` : '<p>На складе нет свободной техники.</p>', L.length ? 'Оформить' : null, d => {
       const P = L.filter(i => d['i' + i.id]); if (!P.length) throw 'Отметьте, что выдаёте';
-      mut(() => { const no = mkAct('issue', P.map(i => i.id), e.id); P.forEach(i => { i.emp = e.id; i.br = e.br; i.st = 'use'; log('issue', i.id, 'Выдано: ' + e.name, no); }); return no; }, `Выдано ${units(P.length)}`, docBtn);
+      mut(() => { const no = mkAct('issue', P.map(i => i.id), e.id); P.forEach(i => { assign(i, e); log('issue', i.id, 'Выдано: ' + e.name, no); }); return no; }, `Выдано ${units(P.length)}`, docBtn);
     }];
   },
   back(id) {
@@ -326,7 +350,7 @@ const DLG = {
     return ['Отдать в ремонт', (i ? lines([i]) : fld('Номер с наклейки', `<input id="d-item" name="item" list="allitems" inputmode="numeric" autocomplete="off"><datalist id="allitems">${L.map(x => `<option value="${x.id}">${esc(devLine(x))}</option>`).join('')}</datalist>`)) + area('fault', 'Что случилось', t ? t.text : '') + `<div class="g2">${sel('out', 'Кто чинит', opts([['', 'Мы сами'], ['1', 'Внешний сервис']]), 'data-r="vendor"')}${inp('eta', 'Вернуть до', iso(Date.now() + 5 * DAY), 'type="date"')}</div><div data-if="out" hidden>${inp('vendor', 'Название сервиса', '', 'list="vendors"')}<datalist id="vendors">${[...new Set(S.repairs.map(r => r.vendor).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>`, 'Отдать в ремонт', d => {
       const x = i || L.find(y => String(y.id) === d.item.trim()); if (!x) throw 'Такого номера нет среди исправной техники';
       need(d.fault.trim(), 'Опишите, что случилось'); need(d.eta, 'Укажите срок'); if (d.out) need(d.vendor.trim(), 'Впишите название сервиса');
-      mut(() => { const vendor = d.out ? d.vendor.trim() : '', fault = d.fault.trim(), no = vendor ? mkAct('repair', [x.id], x.emp, { vendor, fault }) : 0; S.repairs.push({ id: S.nextId++, item: x.id, t: Date.now(), fault, out: !!vendor, vendor, u: U.me, back: x.emp, eta: unIso(d.eta), ...(t ? { ticket: t.id } : {}) }); x.st = 'fix'; log('fix', x.id, `${vendor ? 'Отправлено: ' + vendor : 'Ремонт своими силами'}: ${fault}`, no); if (t) { t.log.push({ t: Date.now(), u: U.me, x: `Устройство ${x.id} отдано в ремонт` }); if (t.st !== 'wait') { t.st = 'wait'; t.who = t.who || U.me; } } return no; }, `${x.id} в ремонте`, no => no ? docBtn(no) : '');
+      mut(() => { const vendor = d.out ? d.vendor.trim() : '', fault = d.fault.trim(), no = vendor ? mkAct('repair', [x.id], x.emp, { vendor, fault }) : 0; S.repairs.push({ id: S.nextId++, item: x.id, t: Date.now(), fault, out: !!vendor, vendor, u: U.me, back: x.emp, eta: unIso(d.eta), ...(t ? { ticket: t.id } : {}) }); x.st = 'fix'; log('fix', x.id, `${vendor ? 'Отправлено: ' + vendor : 'Ремонт своими силами'}: ${fault}`, no); if (t) { t.log.push({ t: Date.now(), u: U.me, x: `Устройство ${x.id} отдано в ремонт` }); if (WITH_TICKETS && t.st !== 'wait') { t.st = 'wait'; t.who = t.who || U.me; } } return no; }, `${x.id} в ремонте`, no => no ? docBtn(no) : '');
     }];
   },
   fixed(id) {
@@ -369,12 +393,12 @@ const DLG = {
   part() { return ['Новая позиция', inp('name', 'Название') + `<div class="g2">${inp('unit', 'Единица', 'шт.')}${inp('qty', 'Сейчас на складе', 0, 'type="number" min="0" inputmode="numeric"')}${inp('min', 'Минимум', 3, 'type="number" min="1" inputmode="numeric"', 'Ниже этого числа программа напомнит о закупке')}${inp('place', 'Место', 'Шкаф 1')}</div>`, 'Добавить', d => { need(d.name.trim(), 'Впишите название'); mut(() => { const id = S.nextId++, q = Math.max(0, Math.floor(+d.qty || 0)); S.parts.push({ id, name: d.name.trim(), unit: d.unit.trim() || 'шт.', qty: q, min: Math.max(1, Math.floor(+d.min || 1)), place: d.place.trim(), price: 0 }); if (q) S.moves.push({ t: Date.now(), part: id, d: q, u: U.me, x: 'Начальный остаток' }); }, 'Позиция добавлена'); }]; },
   inv() { const free = S.branches.filter(b => !S.invs.some(v => v.br === b.id && !v.done)); return ['Начать проверку', sel('br', 'Отделение', opts(free.map(b => [b.id, `${b.name}, ${units(live().filter(i => i.br === b.id && i.st !== 'fix').length)}`]))) + '<p class="mute">Проверку можно прервать и продолжить позже.</p>', free.length ? 'Начать' : null, d => { const id = Math.max(0, ...S.invs.map(v => v.id)) + 1; location.hash = 'inventarizatsiya-' + id; mut(() => { S.invs.push({ id, br: +d.br, t: Date.now(), u: U.me, found: {}, alien: [] }); log('inv', null, `Начата инвентаризация: ${br(d.br).name}`); }, 'Проверка начата'); }]; },
   endinv(id) { const v = by(S.invs, id), E = expected(v), miss = E.filter(i => !v.found[i.id]); return ['Закончить проверку', miss.length ? `<p>Не найдено ${units(miss.length)}. Они попадут в опись как недостача.</p>${lines(miss)}` : '<p>Вся техника на месте.</p>', 'Закончить', () => mut(() => { v.done = Date.now(); v.total = E.length; v.miss = miss.map(i => i.id); v.ids = E.map(i => i.id); log('inv', null, `Инвентаризация закончена: ${br(v.br).name}, найдено ${E.length - miss.length} из ${E.length}`); miss.forEach(i => log('inv', i.id, 'Не найдено при инвентаризации')); }, 'Проверка закончена', () => btn('doc', 'Открыть опись', 'inv:' + v.id))]; },
-  emp(id) { const e = em(id) || { name: '', pos: '', br: 1, phone: '' }; return [e.id ? 'Изменить сотрудника' : 'Добавить сотрудника', inp('name', 'Фамилия и имя', e.name) + `<div class="g2">${inp('pos', 'Должность', e.pos)}${inp('phone', 'Внутренний номер', e.phone)}</div>${sel('br', 'Отделение', opts(pairs(S.branches), e.br), '', e.id ? 'Техника переедет вместе с сотрудником' : '')}`, 'Сохранить', d => { need(d.name.trim(), 'Впишите фамилию и имя'); mut(() => { const x = { name: d.name.trim(), pos: d.pos.trim() || 'Сотрудник', br: +d.br, phone: d.phone.trim() }; if (e.id) { if (e.br !== x.br) S.items.filter(i => i.emp === e.id && i.st === 'use').forEach(i => { i.br = x.br; log('move', i.id, `Перемещено вместе с сотрудником: ${br(x.br).name}`); }); Object.assign(e, x); } else S.emps.push({ id: S.nextId++, ...x }); log('ref', null, `${e.id ? 'Изменён' : 'Добавлен'} сотрудник: ${x.name}`); }, 'Сохранено'); }]; },
+  emp(id) { const e = em(id) || { name: '', pos: '', br: 1, phone: '', room: '' }; return [e.id ? 'Изменить сотрудника' : 'Добавить сотрудника', inp('name', 'Фамилия и имя', e.name) + `<div class="g2">${inp('pos', 'Должность', e.pos)}${inp('phone', 'Внутренний номер', e.phone)}</div><div class="g2">${sel('br', 'Отделение', opts(pairs(S.branches), e.br))}${inp('room', 'Кабинет', e.room)}</div>${e.id ? '<p class="small mute">Если сменить отделение или кабинет, техника переедет вместе с сотрудником.</p>' : ''}`, 'Сохранить', d => { need(d.name.trim(), 'Впишите фамилию и имя'); mut(() => { const x = { name: d.name.trim(), pos: d.pos.trim() || 'Сотрудник', br: +d.br, phone: d.phone.trim(), room: d.room.trim() }; if (e.id) { if (e.br !== x.br || (e.room || '') !== x.room) S.items.filter(i => i.emp === e.id && i.st === 'use' && (e.br !== x.br || (i.room || '') === (e.room || ''))).forEach(i => { i.br = x.br; i.room = x.room; log('move', i.id, `Перемещено вместе с сотрудником: ${br(x.br).name}${x.room ? ', ' + room(x.room) : ''}`); }); Object.assign(e, x); } else S.emps.push({ id: S.nextId++, ...x }); log('ref', null, `${e.id ? 'Изменён' : 'Добавлен'} сотрудник: ${x.name}`); }, 'Сохранено'); }]; },
   leave(id) { const e = em(id); return [`${esc(e.name)} увольняется`, inp('day', 'Последний рабочий день', iso(Date.now() + 14 * DAY), 'type="date"') + `<p class="mute">Программа составит обходной лист и напомнит принять технику.</p>`, 'Сохранить', d => { need(d.day, 'Укажите дату'); mut(() => { e.leave = unIso(d.day); log('ref', null, `${e.name}: увольнение ${day(e.leave)}`); }, 'Обходной лист готов', () => btn('doc', 'Открыть', 'leave:' + e.id)); }]; },
   user(id) { const u = by(S.users, id) || { name: '', role: 'spec' }; return [u.id ? 'Изменить пользователя' : 'Добавить пользователя', inp('name', 'Фамилия и имя', u.name) + sel('role', 'Права', opts(Object.entries(ROLE), u.role)) + '<p class="mute small">Администратор списывает технику и ведёт справочники. Специалист выполняет всю ежедневную работу. Руководитель видит всё, но ничего не меняет.</p>', 'Сохранить', d => { need(d.name.trim(), 'Впишите фамилию и имя'); if (u.role === 'admin' && d.role !== 'admin' && S.users.filter(x => x.role === 'admin').length === 1) throw 'Нужен хотя бы один администратор'; mut(() => { log('ref', null, `${u.id ? 'Изменён' : 'Добавлен'} пользователь: ${d.name.trim()}, ${ROLE[d.role].toLowerCase()}`); if (u.id) Object.assign(u, { name: d.name.trim(), role: d.role }); else S.users.push({ id: S.nextId++, name: d.name.trim(), role: d.role }); }, 'Сохранено'); }]; },
   branch(id) { const b = by(S.branches, id); return [b ? 'Изменить отделение' : 'Добавить отделение', inp('name', 'Название', b?.name), 'Сохранить', d => { need(d.name.trim(), 'Впишите название'); mut(() => { log('ref', null, 'Отделение: ' + d.name.trim()); if (b) b.name = d.name.trim(); else S.branches.push({ id: S.nextId++, name: d.name.trim() }); }, 'Сохранено'); }]; },
   type(id) { const t = by(S.types, id); return [t ? 'Изменить вид' : 'Добавить вид техники', inp('name', 'Название в карточке', t?.name, 'placeholder="Проектор"') + inp('many', 'Название в списках', t?.many, 'placeholder="Проекторы"'), 'Сохранить', d => { need(d.name.trim(), 'Впишите название'); mut(() => { log('ref', null, 'Вид техники: ' + d.name.trim()); const x = { name: d.name.trim(), many: d.many.trim() || d.name.trim() }; if (t) Object.assign(t, x); else S.types.push({ id: 'x' + S.nextId++, ...x }); }, 'Сохранено'); }]; },
-  norms() { return ['Сроки и название', `<div class="g2">${[3, 2, 1].map(p => inp('n' + p, `${PR[p]} заявка, часов`, S.norms[p], 'type="number" min="1" inputmode="numeric"')).join('')}</div>${inp('sector', 'Название в шапке и актах', S.sector)}`, 'Сохранить', d => mut(() => { [1, 2, 3].forEach(p => S.norms[p] = Math.max(1, +d['n' + p] || S.norms[p])); S.sector = d.sector.trim() || S.sector; log('ref', null, 'Изменены сроки или название'); }, 'Сохранено. Сроки действуют для новых заявок')]; }
+  norms() { return [WITH_TICKETS ? 'Сроки и название' : 'Название', `<div class="g2"${WITH_TICKETS ? '' : ' hidden'}>${[3, 2, 1].map(p => inp('n' + p, `${PR[p]} заявка, часов`, S.norms[p], 'type="number" min="1" inputmode="numeric"')).join('')}</div>${inp('sector', 'Название в шапке и актах', S.sector)}`, 'Сохранить', d => mut(() => { [1, 2, 3].forEach(p => S.norms[p] = Math.max(1, +d['n' + p] || S.norms[p])); S.sector = d.sector.trim() || S.sector; log('ref', null, WITH_TICKETS ? 'Изменены сроки или название' : 'Изменено название'); }, WITH_TICKETS ? 'Сохранено. Сроки действуют для новых заявок' : 'Сохранено')]; }
 };
 const gear = (emp, i) => { const e = em(emp), L = e ? S.items.filter(x => x.st !== 'off' && (x.emp === e.id || ['mfu', 'net'].includes(x.type) && x.br === e.br)) : []; if (i && !L.includes(i)) L.unshift(i); return opts(L.map(x => [x.id, `${x.id}, ${ty(x.type).name} ${x.model}`]), i?.id, e || i ? 'Не связано с устройством' : 'Сначала выберите сотрудника'); };
 
@@ -386,12 +410,14 @@ function openDlg(spec, vals) {
   openArgs = spec; submit = fn;
   $('#dform').innerHTML = `<h2>${title}</h2>${body}<p class="err" id="derr" role="alert" hidden></p><div class="acts">${btn('cancel', ok ? 'Отмена' : 'Закрыть', '', 'alt')}${ok ? `<button>${ok}</button>` : ''}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
-  if (vals) { while (('t' + $('#rows')?.children.length) in vals) ACT.addrow(); for (const [k, v] of Object.entries(vals)) { const e = $('#d-' + CSS.escape(k)); if (!e) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; if (e.dataset.r) react(e, vals); } document.querySelectorAll('#dform [type=checkbox]').forEach(e => { e.checked = e.name in vals; }); }
+  if (vals) { while (('t' + $('#rows')?.children.length) in vals) ACT.addrow(); for (const [k, v] of Object.entries(vals)) { const e = $('#d-' + CSS.escape(k)); if (!e) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; if (e.dataset.r) react(e, vals); if (e.dataset.model) rowType(e); } document.querySelectorAll('#dform [type=checkbox]').forEach(e => { e.checked = e.name in vals; }); }
   else ($('#dform select, #dform input, #dform textarea'))?.focus();
 }
 const formVals = () => Object.fromEntries(new FormData($('#dform')));
+function rowType(e) { const k = e.dataset.model, h = $('#d-h' + k); $('#d-m' + k).setAttribute('list', 'models-' + e.value); $('#d-n' + k).hidden = !inNet(e.value); h.placeholder = hostName(e.value); h.setAttribute('aria-label', h.placeholder); }
 function react(e, vals) {
-  if (e.dataset.r === 'branch' && e.value) $('#d-br').value = em(e.value).br;
+  if (e.dataset.r === 'branch') { $('#d-room').value = vals?.room ?? em(e.value)?.room ?? ''; if (e.value) $('#d-br').value = vals?.br ?? em(e.value).br; }
+  if (e.dataset.r === 'net') { $('#netbox').hidden = !inNet(e.value); $('#d-host').previousElementSibling.textContent = hostName(e.value); }
   if (e.dataset.r === 'gear') { $('#d-item').innerHTML = gear(e.value); if (vals?.item) $('#d-item').value = vals.item; }
   if (e.dataset.r === 'vendor') $('#dform [data-if=out]').hidden = !e.value;
 }
@@ -409,7 +435,7 @@ function DOC(id) {
   if (k === 'inv') { const v = by(S.invs, x), ids = v.ids ? v.ids.map(it) : expected(v), miss = v.miss || ids.filter(i => !v.found[i.id]).map(i => i.id); return ['Инвентаризационная опись', top('Инвентаризационная опись', v.id, v.done) + `<p>Отделение: ${esc(br(v.br).name)}. Числится ${units(ids.length)}, найдено ${ids.length - miss.length}, не найдено ${miss.length}.</p>` + tbl(ids, ['Итог', i => miss.includes(i.id) ? 'Не найдено' : 'На месте']) + sign(['Провёл проверку', us(v.u).name], ['Руководитель отделения', ''])]; }
   const a = S.acts.find(y => y.no === +k); if (!a) return ['Документ', '<p>Документ не найден.</p>'];
   const L = a.items.map(it).filter(Boolean), e = em(a.emp) || { name: '', pos: '' }, u = us(a.u).name;
-  if (a.kind === 'issue') return [`Акт ${a.no}`, top('Акт приёма-передачи техники', a.no, a.t) + `<p>${a.from && em(a.from) ? `${esc(em(a.from).name)} сдал(а), а сектор передал` : 'Сектор передал'} сотруднику: ${esc(e.name)}, ${esc(e.pos.toLowerCase())}, ${esc(br(e.br).name)}.</p>` + tbl(L, ['Стоимость, сом', money]) + '<p>Техника исправна, комплект проверен. Сотрудник отвечает за её сохранность и сообщает сектору о поломках.</p>' + sign(['Передал', u], ['Принял', e.name])];
+  if (a.kind === 'issue') return [`Акт ${a.no}`, top('Акт приёма-передачи техники', a.no, a.t) + `<p>${a.from && em(a.from) ? `${esc(em(a.from).name)} сдал(а), а сектор передал` : 'Сектор передал'} сотруднику: ${esc(e.name)}, ${esc(e.pos.toLowerCase())}, ${esc(br(e.br).name)}${e.room ? ', ' + esc(room(e.room)) : ''}.</p>` + tbl(L, ['Стоимость, сом', money]) + '<p>Техника исправна, комплект проверен. Сотрудник отвечает за её сохранность и сообщает сектору о поломках.</p>' + sign(['Передал', u], ['Принял', e.name])];
   if (a.kind === 'return') return [`Акт ${a.no}`, top('Акт возврата техники', a.no, a.t) + `<p>Сектор принял от сотрудника: ${esc(e.name)}, ${esc(e.pos.toLowerCase())}.</p>` + tbl(L) + `<p>Состояние: ${esc(a.why)}.</p>` + sign(['Сдал', e.name], ['Принял', u])];
   if (a.kind === 'repair') return [`Акт ${a.no}`, top('Акт передачи в ремонт', a.no, a.t) + `<p>Техника передана в сервис: ${esc(a.vendor)}.</p>` + tbl(L) + `<p>Неисправность: ${esc(a.fault)}.</p>` + sign(['Передал', u], ['Принял сервис', ''])];
   return [`Акт ${a.no}`, top('Акт списания техники', a.no, a.t) + tbl(L, ['Год покупки', i => i.buy ? new Date(i.buy).getFullYear() : '']) + `<p>Причина: ${esc(a.why)}.</p>` + sign(['Составил', u], ['Утвердил', ''])];
@@ -460,7 +486,7 @@ const ACT = {
   }
 };
 function tableRows(v) {
-  if (v === 'tehnika') return V.rows.map(i => ({ 'Номер': i.id, 'Вид': ty(i.type).name, 'Модель': i.model, 'Серийный номер': i.sn, 'Номер в бухгалтерии': i.acc, 'Отделение': br(i.br).name, 'За кем': i.emp ? em(i.emp).name : '', 'Состояние': ST[i.st], 'Куплено': iso(i.buy), 'Гарантия до': iso(i.war), 'Цена, сом': i.price || '' }));
+  if (v === 'tehnika') return V.rows.map(i => ({ 'Номер': i.id, 'Вид': ty(i.type).name, 'Модель': i.model, 'Серийный номер': i.sn, 'Номер в бухгалтерии': i.acc, 'Имя в сети': i.host, 'IP-адрес': i.ip, 'Отделение': br(i.br).name, 'Кабинет': i.room, 'За кем': i.emp ? em(i.emp).name : '', 'Состояние': ST[i.st], 'Куплено': iso(i.buy), 'Гарантия до': iso(i.war), 'Цена, сом': i.price || '' }));
   if (v === 'zhurnal') return V.rows.map(l => ({ 'Когда': iso(l.t) + ' ' + hm(l.t), 'Кто': us(l.u).name, 'Номер': l.i || '', 'Что сделано': l.x, 'Акт': l.a || '' }));
   if (v === 'otchety') return S.types.map(t => { const l = live().filter(i => i.type === t.id); return { 'Вид': t.many, ...Object.fromEntries(S.branches.map(b => [b.name, l.filter(i => i.br === b.id).length])), 'Всего': l.length, 'Стоимость, сом': l.reduce((s, i) => s + (i.price || 0), 0) }; });
   if (v === 'zayavki') return V.rows.map(t => ({ 'Номер': t.id, 'Создана': iso(t.t), 'Состояние': TS[t.st], 'Срочность': PR[t.prio], 'Текст': t.text, 'Кто обратился': em(t.emp).name, 'Отделение': br(t.br).name, 'Исполнитель': t.who ? us(t.who).name : '' }));
@@ -496,9 +522,9 @@ function go() {
 function find(q) {
   const box = $('#hits'), w = q.toLowerCase().trim().split(/\s+/); if (!w[0]) return box.hidden = true;
   const ok = (...v) => w.every(x => v.join(' ').toLowerCase().includes(x));
-  const E = S.emps.filter(e => !e.gone && ok(e.name, e.pos)).slice(0, 4).map(e => `<a href="#sotrudniki-${e.id}">${esc(e.name)}<small>${esc(e.pos)}, ${units(S.items.filter(i => i.emp === e.id).length)}</small></a>`);
-  const I = S.items.filter(i => ok(i.id, i.model, i.sn, i.acc, ty(i.type).name, i.emp ? em(i.emp).name : '')).slice(0, 6).map(i => `<a href="#tehnika-${i.id}"><span class="inv">${i.id}</span> ${devLine(i)}<small>${i.emp ? esc(em(i.emp).name) : ST[i.st]}</small></a>`);
-  const T = S.tickets.filter(t => ok(t.id, t.text)).reverse().slice(0, 3).map(t => `<a href="#zayavki-${t.id}">Заявка ${t.id}: ${esc(t.text)}<small>${TS[t.st]}, ${esc(em(t.emp).name)}</small></a>`);
+  const E = S.emps.filter(e => !e.gone && ok(e.name, e.pos, room(e.room))).slice(0, 4).map(e => `<a href="#sotrudniki-${e.id}">${esc(e.name)}<small>${esc(e.pos)}, ${units(S.items.filter(i => i.emp === e.id).length)}</small></a>`);
+  const I = S.items.filter(i => ok(i.id, i.model, i.sn, i.acc, i.host, i.ip, room(i.room), ty(i.type).name, i.emp ? em(i.emp).name : '')).slice(0, 6).map(i => `<a href="#tehnika-${i.id}"><span class="inv">${i.id}</span> ${devLine(i)}<small>${[i.emp ? em(i.emp).name : ST[i.st], room(i.room), i.host, i.ip].filter(Boolean).map(esc).join(', ')}</small></a>`);
+  const T = tix(t => ok(t.id, t.text)).reverse().slice(0, 3).map(t => `<a href="#zayavki-${t.id}">Заявка ${t.id}: ${esc(t.text)}<small>${TS[t.st]}, ${esc(em(t.emp).name)}</small></a>`);
   box.innerHTML = [...E, ...I, ...T].join('') || '<p class="mute">Ничего не нашлось</p>'; box.hidden = false;
 }
 
@@ -515,7 +541,7 @@ document.addEventListener('change', e => {
   if (t.id === 'me') { U.me = +t.value; if (route()[0] === 'spravochniki' && !can('admin')) location.hash = 'obzor'; render(); }
   else if (d.f && d.f !== 'q') { if (t.value) U.f[d.f] = t.value; else delete U.f[d.f]; U.n = 40; U.sel = []; render(); }
   else if (d.c) { if (d.c === 'all') U.sel = t.checked ? V.rows.map(i => i.id) : []; else U.sel = t.checked ? [...U.sel, +d.c] : U.sel.filter(x => x !== +d.c); render(); }
-  else if (d.model) $('#d-m' + d.model).setAttribute('list', 'models-' + t.value);
+  else if (d.model) rowType(t);
   else if (d.r) react(t);
 });
 document.addEventListener('submit', e => {

@@ -107,6 +107,7 @@ dialog{border:0;border-radius:16px;padding:0;color:var(--ink);background:var(--b
 dialog::backdrop{background:#0b122099}
 #dform{padding:24px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}#dform h2{font-size:24px}#dform .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#dform .acts{justify-content:flex-end;margin-top:6px}.err{color:var(--bad);font-weight:600}
 .rows{display:grid;gap:10px}.wr{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) minmax(0,5fr);gap:8px}
+.wr .net{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:8px}.wr{align-items:start}
 .list{display:grid;border:1px solid var(--line);border-radius:10px;padding:2px 14px;max-height:220px;overflow:auto}
 #doc{width:min(820px,calc(100vw - 24px));background:#e9edf3;color:#0b1220;color-scheme:light}
 .bar{position:sticky;top:0;background:#0b1220;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;z-index:2}.bar span{margin-right:auto;align-self:center;font-size:15px}.bar button{background:#fff;color:#0b1220}.bar button:hover{background:#cfdcff}
@@ -131,7 +132,7 @@ dialog::backdrop{background:#0b122099}
   .hist li{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){
-  .board,#dform .g2{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid var(--line)}.wr>:first-child{grid-column:1/-1}
+  .board,#dform .g2{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid var(--line)}.wr>:first-child{grid-column:1/-1}.wr .net{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
   .brand span{display:none}.brand a{padding:16px}.brand b{white-space:nowrap}header{grid-template-columns:auto minmax(0,1fr)}.head>div:first-child{flex-basis:100%}
   .top{flex-wrap:wrap}#find{flex:1 1 100%;max-width:none}.filters>*{flex:1 1 45%;max-width:none}.filters input[type=search]{flex:1 1 100%;max-width:none}
   .todo li{grid-template-columns:14px minmax(0,1fr)}.todo li>:last-child:not(div){grid-column:2;justify-self:start}

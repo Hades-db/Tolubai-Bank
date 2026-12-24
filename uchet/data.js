@@ -23,6 +23,26 @@ const FAULTS = {
   counter: ['Ошибка датчика', 'Не захватывает купюры']
 };
 
+// Кабинеты, имена компьютеров и адреса примера. Старым сохранённым данным без этих полей тоже подставляет их
+const ROOMS = [, '201', '201', '202', '105', '105', '304', '302', '107', '110', '203', '204', '301', 'Касса', 'Касса', 'Касса', '305',
+  '1', '2', 'Зал', 'Зал', 'Касса', 'Касса', '2', '1', 'Зал', 'Касса', '3', 'Касса', 'Зал', 'Касса', 'Касса', 'Касса', 'Касса'];
+const PLACE = [, 'GO', 'BF', 'ZF', 'K1', 'K3'], HOST = { pc: 'PC', laptop: 'NB', mfu: 'MFU', phone: 'TEL', net: 'NET' };
+function fillPlace(S) {
+  const n = {};
+  S.emps.forEach(e => { e.room ??= e.id < 34 && ROOMS[e.id] || ''; });
+  S.items.forEach(i => {
+    const e = S.emps.find(x => x.id === i.emp), demo = i.id < 100160 && PLACE[i.br], k = i.type + i.br;
+    i.room ??= e ? (i.type === 'net' ? 'Серверная' : i.type === 'mfu' && i.br === 1 ? 'Коридор, ' + e.room : e.room) : '';
+    if (demo && HOST[i.type] && e && i.host == null) {
+      n[k] = (n[k] || 0) + 1; n[i.br] = (n[i.br] || 10) + 1;
+      i.host = `${PLACE[i.br]}-${HOST[i.type]}-${String(n[k]).padStart(2, '0')}`; i.ip = `192.168.${i.br}.${n[i.br]}`;
+    }
+    i.host ??= ''; i.ip ??= '';
+  });
+  S.v = 2;
+  return S;
+}
+
 function seed() {
   const now = Date.now();
   let r = 20261;
@@ -209,5 +229,5 @@ function seed() {
 
   S.log.sort((a, b) => a.t - b.t);
   S.repairs.sort((a, b) => a.t - b.t);
-  return S;
+  return fillPlace(S);
 }

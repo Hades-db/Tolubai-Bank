@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Учёт техники</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Прототип программы учёта оборудования для сектора технической поддержки (IT asset tracker, helpdesk). Карточки техники с QR-наклейками и ответственными, заявки, ремонт и списание, склад расходников, инвентаризация, акты и отчёты. Синяя боковая панель и поле из квадратов, где каждый квадрат одно устройство. Данные вымышленные.">
-<link rel="stylesheet" href="style.css?v=2b9eb773">
+<meta name="claude:search" content="Прототип программы учёта оборудования для сектора технической поддержки (IT asset tracker). Карточки техники с QR-наклейками, ответственными, кабинетом, именем компьютера и IP-адресом, ремонт и списание, склад расходников, инвентаризация, акты и отчёты. Синяя боковая панель и поле из квадратов, где каждый квадрат одно устройство. Данные вымышленные.">
+<link rel="stylesheet" href="style.css?v=4606e28e">
 </head>
 <body>
 <div id="app">
@@ -16,13 +16,13 @@
     <div class="who">
       <label for="me">Вы вошли как</label>
       <select id="me"></select>
-      <p>Макет, версия 2. Данные вымышленные. Изменения хранятся только в этом браузере.</p>
+      <p>Макет, версия 3. Данные вымышленные. Изменения хранятся только в этом браузере.</p>
     </div>
   </header>
   <div class="page">
     <div class="top">
       <form id="find" role="search">
-        <input id="q" type="search" autocomplete="off" placeholder="Номер с наклейки, сотрудник, модель" aria-label="Поиск по всей базе">
+        <input id="q" type="search" autocomplete="off" placeholder="Номер, IP, имя компьютера, сотрудник" aria-label="Поиск по всей базе">
         <div id="hits" hidden></div>
       </form>
       <div id="quick"></div>
@@ -36,7 +36,7 @@
 <div id="toast" role="status" hidden></div>
 <div id="tip" hidden></div>
 <script src="qr.js?v=eab5df7f"></script>
-<script src="data.js?v=e74e3df4"></script>
-<script src="app.js?v=fc8703ee"></script>
+<script src="data.js?v=da017fe5"></script>
+<script src="app.js?v=a7128613"></script>
 </body>
 </html>
