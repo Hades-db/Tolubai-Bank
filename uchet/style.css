@@ -22,7 +22,7 @@ p{margin:0}.mute{color:var(--mute)}.small{font-size:14px}.num{font-variant-numer
 #app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
 header{background:var(--field);color:var(--on);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
 header a{color:inherit}
-.brand a{display:block;padding:24px 22px 20px;text-decoration:none}.brand b{display:block;font-size:23px;line-height:1.1;letter-spacing:-.02em;font-weight:700}.brand span{display:block;font-size:14px;line-height:1.35;margin-top:6px;opacity:.85}
+.brand a{display:block;padding:24px 22px 20px;text-decoration:none}.brand b{display:block;font-size:23px;line-height:1.1;letter-spacing:-.02em;font-weight:700}.brand span{display:block;font-size:14px;line-height:1.35;margin-top:6px;opacity:.85}.brand span+span{margin-top:0}
 nav{display:grid;gap:2px;padding:0 10px}
 nav a{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:9px;font-weight:500;white-space:nowrap}
 nav a:hover{background:#ffffff1f;text-decoration:none}nav a[aria-current]{background:#fff;color:#0b1220}
