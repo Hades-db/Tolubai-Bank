@@ -6,6 +6,18 @@ const T = TB.tool, B = TB.part, PG = TB.pages, F = DATA.files, som = () => L('с
 const doc = (f, t) => `<a class="pdf" href="${f.startsWith('http') ? f : F + f}">${t}</a>`;
 const iso = d => d.toISOString().slice(0, 10), dmy = d => iso(d).split('-').reverse().join('.'), day0 = () => { const b = bishkek(); return new Date(Date.UTC(b.y, b.m, b.date)); };
 
+/* ---------- Свежие курсы из kursy.js: файл каждый день обновляет .github/workflows/kursy.yml ---------- */
+const K = globalThis.KURSY;
+if (K) {
+  const C = ['USD', 'EUR', 'RUB', 'KZT'], on = d => { let r = null; for (const x of K.days) { if (x[0] > d) break; r = x; } return r?.length > 1 ? r : null; }, step = (d, k) => iso(new Date(Date.parse(d) + k * 864e5));
+  DATA.fxDate = K.iso.split('-').reverse().join('.'); for (const k of ['cash', 'card']) DATA.fx[k] = Object.fromEntries(C.map(c => [c, [...K[k][c], K.nb[c]]]));
+  // Годовой график: дальше по одной точке в неделю и сегодняшняя, старше года убираем
+  let d = DATA.year.at(-1)[0]; const put = (x, r) => DATA.year.push([x, ...C.map((_, i) => [...r[1][i], r[3][i]])]);
+  while ((d = step(d, 7)) < K.iso) { const r = on(d); if (r) put(d, r); }
+  if (K.iso > DATA.year.at(-1)[0]) put(K.iso, [K.iso, C.map(c => K.cash[c]), 0, C.map(c => K.nb[c])]);
+  DATA.year = DATA.year.filter(x => x[0] >= step(K.iso, -366));
+}
+
 /* ---------- Вклады: тенге, юани, все пять вкладов и вклады для компаний ---------- */
 const KT = [[3, 3.04], [6, 6.17], [7, 7.23], [8, 8.3], [9, 9.38], [10, 10.47], [11, 11.57]], T7 = [3, 6, 9, 12, 15, 18, 24], KZ = { min: 5000, start: 500000, max: 20000000, step: 1000, terms: T7, rates: KT }, CN = (t, r) => ({ min: 100, start: 5000, max: 500000, step: 100, terms: t, rates: r });
 Object.assign(PLAN.live, { KZT: KZ, CNY: CN([...T7, 36], [[4, 4.07], [5, 5.12], [6, 6.17], [7, 7.23], [7.25, 7.5], [7.5, 7.76], [7.75, 8.03], [8, 8.3]]) });
@@ -94,17 +106,19 @@ T.safe = () => `<form class="tool t-safe" aria-label="${L('Сколько сто
 T.gsb = () => `<form class="tool t-gsb" aria-label="${L('Комиссия по ценным бумагам', 'Баалуу кагаздар боюнча комиссия', 'Securities fee')}"><div class="fld"><label for="gsb-v">${L('Сумма вложения, сом', 'Салым суммасы, сом', 'Amount invested, som')}</label>${inp('gsb.v')}${rng('gsb.v', L('Сумма вложения', 'Салым суммасы', 'Amount invested'))}</div><dl class="outs"><div class="hi"><dt>${L('Комиссия банка', 'Банктын комиссиясы', "Bank's fee")}</dt><dd>${out('gsb.fee')}</dd></div></dl><p class="sm">${L('1% от суммы, но не меньше 50 и не больше 1 000 сом. Доходность бумаг банк на сайте не публикует.', 'Сумманын 1%ы, бирок 50 сомдон кем эмес, 1 000 сомдон көп эмес. Кагаздардын кирешелүүлүгүн банк сайтта жарыялабайт.', '1% of the amount, at least 50 and at most 1,000 som. The bank does not publish yields on its website.')}</p></form>`;
 
 /* ---------- Курс на любую дату ---------- */
-T.archive = () => `<div class="arc" id="arc"><div class="fld"><label for="rd">${L('Дата', 'Күнү', 'Date')}</label><input class="inp" type="date" id="rd" min="2025-12-23" max="2026-12-24" value="2025-12-24"></div><div class="hints arcb">${[[30, L('Месяц назад', 'Бир ай мурун', 'A month ago')], [182, L('Полгода назад', 'Жарым жыл мурун', 'Six months ago')], [365, L('Год назад', 'Бир жыл мурун', 'A year ago')]].map(x => `<button type="button" data-ago="${x[0]}">${x[1]}</button>`).join('')}</div><div id="rt" aria-live="polite"></div><p class="sm">${L('Последний курс каждого дня из архива на сайте банка, с 23.12.2025.', 'Банктын сайтындагы архивден ар бир күндүн акыркы курсу, 23.12.2025тен тарта.', "The last rate of each day from the archive on the bank's website, since 23.12.2025.")}</p></div>`;
+T.archive = () => `<div class="arc" id="arc"><div class="fld"><label for="rd">${L('Дата', 'Күнү', 'Date')}</label><input class="inp" type="date" id="rd" min="2025-12-23" max="${K?.iso || '2026-12-24'}" value="2025-12-24"></div><div class="hints arcb">${[[30, L('Месяц назад', 'Бир ай мурун', 'A month ago')], [182, L('Полгода назад', 'Жарым жыл мурун', 'Six months ago')], [365, L('Год назад', 'Бир жыл мурун', 'A year ago')]].map(x => `<button type="button" data-ago="${x[0]}">${x[1]}</button>`).join('')}</div><div id="rt" aria-live="polite"></div><p class="sm">${L('Последний курс каждого дня из архива на сайте банка, с 23.12.2025.', 'Банктын сайтындагы архивден ар бир күндүн акыркы курсу, 23.12.2025тен тарта.', "The last rate of each day from the archive on the bank's website, since 23.12.2025.")}</p></div>`;
 const load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${SITE.up}../v/${f}`; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function bindArchive() {
   const box = $('#arc'); if (!box) return; const inpD = $('#rd'), C = ['USD', 'EUR', 'RUB', 'KZT'];
   try { if (!DATA.days) await load('days.js'); } catch { $('#rt').innerHTML = `<p>${L('Архив не загрузился. Обновите страницу.', 'Архив жүктөлгөн жок. Баракты жаңыртыңыз.', 'The archive did not load. Refresh the page.')}</p>`; return; }
+  if (K && K.iso > DATA.daysEnd) { DATA.days.push(...K.days.filter(x => x[0] > DATA.daysEnd)); DATA.daysEnd = K.iso; }
+  inpD.max = DATA.daysEnd; const till = DATA.daysEnd.split('-').reverse().join('.');
   const at = d => { let r = null; for (const x of DATA.days) { if (x[0] > d) break; r = x; } return r; }, now = at(DATA.daysEnd);
   const draw = () => { const d = inpD.value; if (!/^\d{4}-\d\d-\d\d$/.test(d)) return; const r = d < inpD.min || d > inpD.max ? null : at(d); $$('[data-ago]').forEach(b => b.setAttribute('aria-pressed', ago(b) === d));
-    $('#rt').innerHTML = !r || r.length === 1 ? `<p class="warn">${d < inpD.min || d > inpD.max ? L('Здесь есть курсы с 23.12.2025 по 24.12.2026.', 'Бул жерде 23.12.2025тен 24.12.2026га чейинки курстар бар.', 'Rates here run from 23.12.2025 to 24.12.2026.') : L('За этот день в архиве банка нет данных.', 'Бул күн үчүн банктын архивинде маалымат жок.', "The bank's archive has no data for this day.")}</p>`
+    $('#rt').innerHTML = !r || r.length === 1 ? `<p class="warn">${d < inpD.min || d > inpD.max ? `${L('Здесь есть курсы с 23.12.2025 по', 'Бул жерде курстар бар: 23.12.2025 –', 'Rates here run from 23.12.2025 to')} ${till}.` : L('За этот день данных нет.', 'Бул күн үчүн маалымат жок.', 'There is no data for this day.')}</p>`
       : `<div class="wrap"><table class="tb num"><thead><tr><th scope="col">${d.split('-').reverse().join('.')}</th><th scope="col">${L('Покупка', 'Сатып алуу')}</th><th scope="col">${L('Продажа', 'Сатуу')}</th><th scope="col" class="nbk">${L('НБКР', 'КРУБ')}</th><th scope="col">${L('Сейчас продажа', 'Азыркы сатуу', 'Selling now')}</th></tr></thead><tbody>${C.map((c, i) => { const x = r[1][i], df = now[1][i][1] - x[1]; return `<tr><th scope="row">${TB.curIc(c)}${c}</th><td>${n(x[0], 2)}</td><td>${n(x[1], 2)}</td><td class="nbk">${n(r[3][i], 4)}</td><td>${n(now[1][i][1], 2)}${Math.abs(df) < .005 ? '' : `<small class="df">${(df > 0 ? '+' : '−') + n(Math.abs(df), 2)}</small>`}</td></tr>`; }).join('')}</tbody></table></div><p class="sm">${L('Наличные. Безналичный доллар в этот день:', 'Накталай. Ошол күнү накталай эмес доллар:', 'Cash rates. Non-cash dollar that day:')} ${n(r[2][0][0], 2)} / ${n(r[2][0][1], 2)}.</p>`; };
   const ago = b => { const d = new Date(DATA.daysEnd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - b.dataset.ago); return iso(d); };
-  $$('[data-ago]').forEach(b => b.onclick = () => { inpD.value = ago(b); draw(); }); inpD.oninput = draw; draw();
+  $$('[data-ago]').forEach(b => b.onclick = () => { inpD.value = ago(b); draw(); }); inpD.value = ago($('[data-ago="365"]')); inpD.oninput = draw; draw();
 }
 
 /* ---------- Печать: один лист А4 без меню и картинок страницы ---------- */
